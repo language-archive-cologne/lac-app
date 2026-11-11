@@ -875,7 +875,7 @@ class ResourceAccessView(View):
         handle_url = handle_resolver_url(
             getattr(resource, 'file_pid', None) or '',
         ) or None
-        if handle_url and settings.DEBUG:
+        if handle_url and getattr(settings, 'SEGMENT_LINKS_LOCAL', settings.DEBUG):
             # Both standalone and HTMX requests target the resource endpoint.
             # Drop player-mode query parameters so pasted links open the page,
             # not a download or another action selected by the current request.
