@@ -1,10 +1,16 @@
 """Development settings that mirror production S3 usage with verbose logging."""
 
 from .production import *  # noqa
+from .production import MIDDLEWARE
+from .production import env
 
 # General
 # ------------------------------------------------------------------------------
-DEBUG = True
+# The dev host is reachable from the uni network, so the debug pages stay off.
+# Set DJANGO_DEBUG=true only for a short local investigation.
+DEBUG = env.bool("DJANGO_DEBUG", default=False)
+# Segment links on dev open the dev page, not the production handle.
+SEGMENT_LINKS_LOCAL = True
 
 # Add dev server to allowed hosts
 ALLOWED_HOSTS = list(
@@ -86,6 +92,14 @@ else:
     }
     MEDIA_URL = "/media/"
     STATIC_URL = "/static/"
+    # Without DEBUG, Django no longer serves /static/; WhiteNoise serves the
+    # files that collectstatic writes at start.
+    if "whitenoise.middleware.WhiteNoiseMiddleware" not in MIDDLEWARE:
+        MIDDLEWARE = [
+            *MIDDLEWARE[:1],
+            "whitenoise.middleware.WhiteNoiseMiddleware",
+            *MIDDLEWARE[1:],
+        ]
     # collectfasta's boto3 strategy (inherited from production) cannot run
     # against local StaticFilesStorage
     COLLECTFASTA_ENABLED = False
