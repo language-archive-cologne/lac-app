@@ -26,6 +26,26 @@ class TestBundleList:
         assert response.status_code == 200
         assert response.json()["count"] >= 1
 
+    @pytest.mark.parametrize(
+        "collection",
+        [
+            "019d0101-61c6-7fc0-80d1-8d11-e273bd1ad13e",
+            "not-a-uuid",
+            "1",
+        ],
+    )
+    def test_invalid_collection_returns_400(self, api_client, collection):
+        response = api_client.get(f"/api/v2/bundles/?collection={collection}")
+        assert response.status_code == 400
+        assert "collection" in response.json()
+
+    def test_unknown_collection_returns_empty_list(self, api_client):
+        response = api_client.get(
+            "/api/v2/bundles/?collection=00000000-0000-0000-0000-000000000000"
+        )
+        assert response.status_code == 200
+        assert response.json()["count"] == 0
+
     def test_invalid_limit_returns_400(self, api_client):
         response = api_client.get("/api/v2/bundles/?limit=abc")
         assert response.status_code == 400
