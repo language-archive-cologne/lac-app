@@ -39,12 +39,46 @@ class TestBundleList:
         assert response.status_code == 400
         assert "collection" in response.json()
 
-    def test_unknown_collection_returns_empty_list(self, api_client):
+    def test_filter_by_collection_excludes_other_collections(
+        self, api_client, bundle_with_metadata, collection, store_acl
+    ):
+        other_bundle = type(bundle_with_metadata).objects.create(
+            identifier="hdl:11341/0000-0000-0000-OTHER-BDL"
+        )
+        structural_info = bundle_with_metadata.structural_info.first()
+        type(structural_info).objects.create(
+            bundle=other_bundle, is_member_of_collection=collection
+        )
+        for bundle in (bundle_with_metadata, other_bundle):
+            store_acl(bundle, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+
+        target = structural_info.is_member_of_collection
+        response = api_client.get(f"/api/v2/bundles/?collection={target.id}")
+
+        assert response.status_code == 200
+        assert response.json()["count"] == 1
+        assert len(response.json()["results"]) == 1
+
+        unfiltered = api_client.get("/api/v2/bundles/")
+        assert unfiltered.json()["count"] == 2
+
+    def test_unknown_collection_returns_empty_list(
+        self, api_client, bundle_with_metadata, store_acl
+    ):
+        store_acl(bundle_with_metadata, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
         response = api_client.get(
             "/api/v2/bundles/?collection=00000000-0000-0000-0000-000000000000"
         )
         assert response.status_code == 200
         assert response.json()["count"] == 0
+
+    def test_empty_collection_param_is_ignored(
+        self, api_client, bundle_with_metadata, store_acl
+    ):
+        store_acl(bundle_with_metadata, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+        response = api_client.get("/api/v2/bundles/?collection=")
+        assert response.status_code == 200
+        assert response.json()["count"] == 1
 
     def test_invalid_limit_returns_400(self, api_client):
         response = api_client.get("/api/v2/bundles/?limit=abc")
