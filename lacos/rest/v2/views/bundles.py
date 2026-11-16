@@ -6,7 +6,11 @@ from rest_framework.response import Response
 from lacos.blam.models.bundle.bundle_repository import Bundle
 from lacos.rest.v2.access import ensure_metadata_exposed, filter_exposed_bundles
 from lacos.blam.serializers.jsonld import BLAM_CONTEXT
-from lacos.rest.v2.query_params import build_next_url, parse_list_params
+from lacos.rest.v2.query_params import (
+    build_next_url,
+    parse_list_params,
+    parse_uuid_param,
+)
 from lacos.rest.v2.resolvers import resolve_identifier
 from lacos.rest.v2.serializers.bundles import (
     serialize_bundle_detail,
@@ -37,8 +41,8 @@ def bundle_list(request):
     ).all()
     qs = filter_exposed_bundles(request.user, qs, channel="api")
 
-    collection = request.query_params.get("collection")
-    if collection:
+    collection = parse_uuid_param(request.query_params, "collection")
+    if collection is not None:
         qs = qs.filter(structural_info__is_member_of_collection__id=collection)
 
     search = request.query_params.get("search")

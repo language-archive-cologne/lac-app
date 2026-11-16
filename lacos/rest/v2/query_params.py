@@ -1,3 +1,4 @@
+import uuid
 from dataclasses import dataclass
 
 from rest_framework.exceptions import ValidationError
@@ -40,6 +41,21 @@ def parse_list_params(
         raise ValidationError({"offset": "Offset must be greater than or equal to 0"})
 
     return ListParams(ordering=ordering, limit=min(limit, max_limit), offset=offset)
+
+
+def parse_uuid_param(query_params, name: str) -> uuid.UUID | None:
+    """Return the UUID in query parameter ``name``, or None when it is absent.
+
+    A malformed value raises a DRF ValidationError, which becomes a 400
+    response instead of a database-layer 500.
+    """
+    raw = query_params.get(name)
+    if not raw:
+        return None
+    try:
+        return uuid.UUID(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError({name: f"'{raw}' is not a valid UUID"}) from exc
 
 
 def build_next_url(query_params, *, limit: int, offset: int, total: int) -> str | None:
