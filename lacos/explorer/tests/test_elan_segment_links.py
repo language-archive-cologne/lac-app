@@ -159,6 +159,7 @@ def test_segment_copy_destination_stays_local_only_in_development(
     settings, rf, debug, modal,
 ):
     settings.DEBUG = debug
+    settings.SEGMENT_LINKS_LOCAL = debug
     settings.ALLOWED_HOSTS = ["localhost"]
     bundle = Bundle.objects.create(identifier="hdl:11341/test-bundle")
     resource = WrittenResource.objects.create(
