@@ -352,11 +352,11 @@
 {{ block.super }}
 <style>
   #collection-bundles-table .bundle-resource-item:has(.bundle-resource-checkbox:checked) {
-    background-color: hsl(var(--p) / 0.16);
+    background-color: color-mix(in oklab, var(--color-primary) 16%, transparent);
   }
 
   #collection-bundles-table tr:has(.bundle-resource-checkbox:checked) {
-    background-color: hsl(var(--p) / 0.08);
+    background-color: color-mix(in oklab, var(--color-primary) 6%, transparent);
   }
 </style>
 <script type="module">
