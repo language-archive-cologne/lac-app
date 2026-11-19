@@ -1,0 +1,105 @@
+{% load i18n %}
+{% load explorer_extras %}
+{% comment %}
+  Files of a bundle as a compact list: one line per file, with the description
+  on a second line when there is one.
+  ResourceSelector and the download modals in bundle_detail.html use the
+  resource-item data attributes and the resource-checkbox and
+  single-download-btn classes.
+  Context: resources, can_read_bundle.
+  show_actions: show the download, play and view buttons.
+  annotation_play: an ELAN annotation file gets a play button.
+  with_resource_url: the download button also carries the resource URL.
+{% endcomment %}
+<ul class="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300">
+  {% for resource in resources %}
+    <li class="resource-item flex items-center gap-3 px-3 py-1.5 has-[.resource-checkbox:checked]:bg-base-200"
+        data-resource-id="{{ resource.id }}"
+        data-size="{{ resource.size_bytes|default:0 }}"
+        data-filename="{{ resource.file_name }}"
+        data-bucket="{{ resource.s3_location.s3_bucket|default:'' }}"
+        data-key="{{ resource.s3_location.s3_key|default:'' }}">
+      {% if can_read_bundle %}
+        <input type="checkbox" class="checkbox checkbox-sm resource-checkbox shrink-0" aria-label="{% blocktranslate with name=resource.file_name %}Select {{ name }}{% endblocktranslate %}" />
+      {% endif %}
+      {# From md up the handle goes to the right of the name. Below md it goes on a second line. #}
+      <div class="min-w-0 flex-1 md:flex md:items-center md:gap-4">
+        <div class="min-w-0 md:flex-1">
+          <div class="flex flex-wrap items-center gap-x-2">
+            <span class="min-w-0 text-sm font-medium text-base-content break-words">{{ resource.file_name }}</span>
+            {% with ext=resource|file_extension %}
+              {% if ext %}
+                <span class="badge badge-xs badge-ghost font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
+              {% else %}
+                <span class="text-xs text-base-content/60">{{ resource.mime_type }}</span>
+              {% endif %}
+            {% endwith %}
+          </div>
+          {% if resource.file_description %}
+            <p class="text-xs text-base-content/70 leading-snug break-words">{{ resource.file_description }}</p>
+          {% endif %}
+        </div>
+        {% if resource.file_pid %}
+          <div class="flex shrink-0 items-center gap-1">
+            <span class="text-xs text-base-content/60 sm:hidden">Handle</span>
+            <span class="text-xs font-mono text-base-content/80 break-all hidden sm:inline">{{ resource.file_pid }}</span>
+            <button
+              type="button"
+              data-copy-text="{{ resource.file_pid|handle_resolver_url }}"
+              class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-base-content"
+              title="{% translate 'Copy handle URL' %}"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+          </div>
+        {% endif %}
+      </div>
+      <div class="flex shrink-0 items-center gap-1.5">
+        {% if show_actions %}
+          <button type="button"
+             class="btn btn-circle btn-primary btn-sm single-download-btn"
+             title="{% translate 'Download' %}"
+             data-bucket="{{ resource.s3_location.s3_bucket|default:'' }}"
+             data-key="{{ resource.s3_location.s3_key|default:'' }}"
+             data-filename="{{ resource.file_name }}"
+             {% if with_resource_url %}data-resource-url="{% url 'resource_by_handle' handle_id=resource.file_pid|strip_hdl %}"{% endif %}>
+            <svg xmlns="http://www.w3.org/2000/svg" class="size-[1.2em]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+          </button>
+
+          {% if resource|is_media_type:"audio" or resource|is_media_type:"video" or annotation_play and resource|is_annotation %}
+            <a href="{% url 'resource_by_handle' handle_id=resource.file_pid|strip_hdl %}?action=play"
+               hx-get="{% url 'resource_by_handle' handle_id=resource.file_pid|strip_hdl %}?action=play"
+               hx-target="#resource-modal-content"
+               hx-swap="innerHTML"
+               hx-push-url="false"
+               class="btn btn-circle btn-success btn-sm"
+               title="{% translate 'Play' %}">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-[1.2em]">
+                <path d="M8 5.14v14.72a1 1 0 001.5.86l11-7.36a1 1 0 000-1.72l-11-7.36A1 1 0 008 5.14z" />
+              </svg>
+            </a>
+          {% elif resource|is_media_type:"image" or resource|is_media_type:"pdf" or resource|is_media_type:"xml" or resource|is_media_type:"markdown" %}
+            <a href="{% url 'resource_by_handle' handle_id=resource.file_pid|strip_hdl %}?action=view"
+               hx-get="{% url 'resource_by_handle' handle_id=resource.file_pid|strip_hdl %}?action=view"
+               hx-target="#resource-modal-content"
+               hx-swap="innerHTML"
+               hx-push-url="false"
+               class="btn btn-circle btn-secondary btn-sm"
+               title="{% translate 'View' %}">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-[1.2em]">
+                <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" />
+                <path fill-rule="evenodd" d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 010-1.113zM17.25 12a5.25 5.25 0 11-10.5 0 5.25 5.25 0 0110.5 0z" clip-rule="evenodd" />
+              </svg>
+            </a>
+          {% endif %}
+        {% else %}
+          <span class="text-xs text-base-content/50">{% translate "Access restricted" %}</span>
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>

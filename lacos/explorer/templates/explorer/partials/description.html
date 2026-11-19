@@ -1,0 +1,28 @@
+{% load i18n explorer_extras %}
+{% comment %}
+  Description section of a collection or a bundle. A text longer than 1200
+  characters is cut, with a toggle that shows all of it.
+  Context: description, block_id (id of the text; the toggle id adds "-toggle").
+{% endcomment %}
+<section>
+  <h2 class="text-xl font-light text-base-content mb-3 tracking-tight">{% translate "Description" %}</h2>
+  {% if description|length > 1200 %}
+    <div class="group">
+      <input type="checkbox" id="{{ block_id }}-toggle" class="peer sr-only" aria-controls="{{ block_id }}" />
+      <div class="relative">
+        <div id="{{ block_id }}" class="space-y-3 text-sm text-base-content leading-relaxed break-words overflow-hidden max-h-72 group-has-[:checked]:max-h-none">
+          {{ description|urlize_paragraphs }}
+        </div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-base-100 to-transparent group-has-[:checked]:hidden" aria-hidden="true"></div>
+      </div>
+      <label for="{{ block_id }}-toggle" class="btn btn-ghost btn-sm mt-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+        <span class="group-has-[:checked]:hidden">{% translate "Show more" %}</span>
+        <span class="hidden group-has-[:checked]:inline">{% translate "Show less" %}</span>
+      </label>
+    </div>
+  {% else %}
+    <div class="space-y-3 text-sm text-base-content leading-relaxed break-words">
+      {{ description|urlize_paragraphs }}
+    </div>
+  {% endif %}
+</section>
