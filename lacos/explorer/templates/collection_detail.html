@@ -201,6 +201,19 @@
               </div>
             {% endif %}
 
+            {% if info.keywords.all %}
+              <div class="col-span-2 lg:col-span-1">
+                <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Keywords" %}</dt>
+                <dd>
+                  <div class="flex flex-wrap gap-1.5">
+                    {% for keyword in info.keywords.all %}
+                      {% include "explorer/partials/keyword_chip.html" with value=keyword.value %}
+                    {% endfor %}
+                  </div>
+                </dd>
+              </div>
+            {% endif %}
+
             {% if collection.region_facet or collection.country_facet %}
               <div class="col-span-2 lg:col-span-1">
                 <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Location" %}</dt>
@@ -235,19 +248,6 @@
               <div>
                 <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Recording Date" %}</dt>
                 <dd class="text-sm text-base-content">{{ info.recording_date|date:"F Y" }}</dd>
-              </div>
-            {% endif %}
-
-            {% if info.keywords.all %}
-              <div class="col-span-2 lg:col-span-1">
-                <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Keywords" %}</dt>
-                <dd>
-                  <div class="flex flex-wrap gap-1.5">
-                    {% for keyword in info.keywords.all %}
-                      {% include "explorer/partials/keyword_chip.html" with value=keyword.value %}
-                    {% endfor %}
-                  </div>
-                </dd>
               </div>
             {% endif %}
           </dl>
