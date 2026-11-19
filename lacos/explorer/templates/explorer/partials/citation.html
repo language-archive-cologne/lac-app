@@ -1,0 +1,49 @@
+{% load i18n %}
+{% load explorer_extras %}
+{% comment %}
+  Compact citation block for the side column: a small label with the copy
+  button, then the citation text. On large screens a long citation is cut to
+  six lines with a toggle. The copy button always copies the full text.
+  Context: citation, title, url, block_id (prefix for the element ids).
+{% endcomment %}
+<section class="group min-w-0" aria-labelledby="{{ block_id }}-heading">
+  <div class="mb-1.5 flex items-center justify-between gap-2">
+    <h2 id="{{ block_id }}-heading" class="text-xs font-medium text-base-content/60 uppercase tracking-wide">{% translate "Cite as" %}</h2>
+    <button
+      type="button"
+      class="lac-copy-btn btn btn-xs -my-1"
+      data-copy-text="{{ citation }}"
+      data-copy-success-label="{% translate 'Citation copied' %}"
+      aria-label="{% translate 'Copy citation' %}"
+    >
+      <span class="lac-copy-swap" aria-hidden="true">
+        <span data-copy-state="idle">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          {% translate "Copy" %}
+        </span>
+        <span data-copy-state="done">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+          {% translate "Copied!" %}
+        </span>
+      </span>
+    </button>
+    <span class="sr-only" role="status" data-copy-status></span>
+  </div>
+  {% if citation|length > 450 %}
+    {# Below lg the block has the full page width, so the text is not cut and the toggle is not shown. #}
+    <input type="checkbox" id="{{ block_id }}-toggle" class="peer sr-only max-lg:hidden" aria-controls="{{ block_id }}-text" />
+  {% endif %}
+  <p id="{{ block_id }}-text" class="text-sm text-base-content leading-relaxed break-words{% if citation|length > 450 %} lg:line-clamp-6 lg:group-has-[:checked]:line-clamp-none{% endif %}">
+    {% citation_html citation title=title url=url %}
+  </p>
+  {% if citation|length > 450 %}
+    <label for="{{ block_id }}-toggle" class="btn btn-ghost btn-xs -ml-2 mt-1 max-lg:hidden peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+      <span class="group-has-[:checked]:hidden">{% translate "Show more" %}</span>
+      <span class="hidden group-has-[:checked]:inline">{% translate "Show less" %}</span>
+    </label>
+  {% endif %}
+</section>

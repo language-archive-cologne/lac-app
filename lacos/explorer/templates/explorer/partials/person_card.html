@@ -1,0 +1,15 @@
+{% load explorer_extras %}
+<li class="rounded-lg border border-base-300 px-3 py-2 text-sm text-base-content min-w-0">
+  <div class="font-medium break-words">
+    {% if person.given_name %}{{ person.given_name }} {% endif %}{{ person.family_name }}
+  </div>
+  {% if show_role and person.role %}
+    <div class="text-xs text-base-content/70 mt-0.5">{{ person.role|normalize_role }}</div>
+  {% endif %}
+  {% if person.affiliation %}
+    <div class="text-xs text-base-content/60 mt-0.5 break-words">{{ person.affiliation }}</div>
+  {% endif %}
+  {% if person.name_identifier %}
+    {{ person|creator_identifier_display }}
+  {% endif %}
+</li>

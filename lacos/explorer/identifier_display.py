@@ -79,3 +79,32 @@ def format_identifier_html(identifier: str, identifier_type: str) -> str:
         )
     else:
         return f'<span class="inline-flex items-center text-xs text-base-content/60 mt-1">{escaped_id}</span>'
+
+
+def format_identifier_icon_html(identifier: str, identifier_type: str) -> str:
+    """Return a compact inline identifier link for a list of names.
+
+    An ORCID is the icon only. The ID is in the tooltip and the accessible
+    name. Other identifier types are not shown in the compact form.
+    """
+    if not identifier or not identifier.strip():
+        return ""
+
+    id_type = (identifier_type or "").upper()
+    short_id = extract_short_id(identifier, id_type)
+    url = build_full_url(short_id, id_type)
+    escaped_id = escape(short_id)
+
+    if id_type == "ORCID" and url:
+        return (
+            f'<a href="{escape(url)}" target="_blank" rel="noopener" '
+            f'class="lac-id-icon" title="ORCID {escaped_id}" aria-label="ORCID {escaped_id}">'
+            f"{ORCID_SVG}</a>"
+        )
+    if id_type == "ISNI" and url:
+        return (
+            f'<a href="{escape(url)}" target="_blank" rel="noopener" '
+            f'class="lac-id-icon text-[10px] font-medium text-primary hover:underline" '
+            f'title="ISNI {escaped_id}">ISNI</a>'
+        )
+    return ""

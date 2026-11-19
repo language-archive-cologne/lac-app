@@ -4,7 +4,12 @@ import pytest
 from django.contrib.staticfiles import finders
 from django.urls import reverse
 
-from lacos.explorer.templatetags.explorer_extras import handle_resolver_url, urlize_text
+from lacos.explorer.templatetags.explorer_extras import (
+    citation_html,
+    handle_resolver_url,
+    urlize_paragraphs,
+    urlize_text,
+)
 from lacos.explorer.tests.test_collection_list_query_optimization import _build_collection_graph
 
 
@@ -14,6 +19,41 @@ def test_urlize_text_escapes_html_before_linkifying():
     assert "<img" not in rendered
     assert "&lt;img src=x onerror=alert(1)&gt;" in rendered
     assert 'href="https://example.com"' in rendered
+
+
+def test_citation_html_marks_title_and_links_url():
+    url = "https://hdl.handle.net/11341/0000"
+    citation = f"Doe, Ann. 2020. A <b>Title</b>. Language Archive Cologne. {url}."
+
+    rendered = str(citation_html(citation, title="A <b>Title</b>", url=url))
+
+    assert '<cite class="italic">A &lt;b&gt;Title&lt;/b&gt;</cite>' in rendered
+    assert "<b>" not in rendered
+    assert f'<a href="{url}"' in rendered
+    assert rendered.endswith("</a>.")
+
+
+def test_citation_html_ignores_title_and_url_that_are_not_in_the_citation():
+    rendered = str(citation_html("Doe. 2020. Other.", title="Missing", url="https://x.test"))
+
+    assert rendered == "Doe. 2020. Other."
+
+
+def test_urlize_paragraphs_splits_lines_and_escapes_html():
+    rendered = str(
+        urlize_paragraphs("First line.\n   \n  <b>Second</b> https://example.com\n")
+    )
+
+    assert rendered.count("<p>") == 2
+    assert "<p>First line.</p>" in rendered
+    assert "<b>" not in rendered
+    assert "&lt;b&gt;Second&lt;/b&gt;" in rendered
+    assert 'href="https://example.com"' in rendered
+
+
+def test_urlize_paragraphs_returns_empty_string_for_no_text():
+    assert urlize_paragraphs(None) == ""
+    assert urlize_paragraphs("") == ""
 
 
 @pytest.mark.parametrize(

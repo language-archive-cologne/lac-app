@@ -1,6 +1,22 @@
 (function () {
+  var resetTimers = new WeakMap();
+
+  // A [data-copy-status] element directly after the button is a live region
+  // that tells a screen reader the copy succeeded.
+  function statusRegion(button) {
+    var next = button.nextElementSibling;
+    return next && next.matches('[data-copy-status]') ? next : null;
+  }
+
   function setSuccessState(button) {
     button.classList.add('text-success');
+    // CSS uses data-copied to swap the button content.
+    button.dataset.copied = 'true';
+
+    var status = statusRegion(button);
+    if (status) {
+      status.textContent = button.dataset.copySuccessLabel || '';
+    }
 
     var copyIcon = button.querySelector('.copy-icon');
     var checkIcon = button.querySelector('.check-icon');
@@ -14,8 +30,14 @@
       label.textContent = button.dataset.copySuccessLabel;
     }
 
-    window.setTimeout(function () {
+    // A second click restarts the delay, so the first timer cannot reset early.
+    window.clearTimeout(resetTimers.get(button));
+    resetTimers.set(button, window.setTimeout(function () {
       button.classList.remove('text-success');
+      delete button.dataset.copied;
+      if (status) {
+        status.textContent = '';
+      }
       if (copyIcon && checkIcon) {
         copyIcon.classList.remove('hidden');
         checkIcon.classList.add('hidden');
@@ -23,7 +45,7 @@
       if (label && button.dataset.copyDefaultLabel) {
         label.textContent = button.dataset.copyDefaultLabel;
       }
-    }, 1500);
+    }, 1500));
   }
 
   function copyText(text) {
