@@ -7,7 +7,10 @@ from django.template.defaultfilters import stringfilter
 from django.utils.html import conditional_escape, format_html, mark_safe
 from django.utils.safestring import SafeString
 
-from lacos.explorer.identifier_display import format_identifier_html
+from lacos.explorer.identifier_display import (
+    format_identifier_html,
+    format_identifier_icon_html,
+)
 from lacos.explorer.match_reasons import bundle_match_reasons_csv
 from lacos.explorer.media_utils import (
     determine_media_type,
@@ -211,6 +214,99 @@ def media_type(resource):
         getattr(resource, "file_name", None),
     )
     return detected or ""
+
+
+@register.filter
+def urlize_paragraphs(text):
+    """Render plain text as one paragraph per source line, with URLs and DOIs linked."""
+    if not text:
+        return ""
+
+    lines = (line.strip() for line in str(text).splitlines())
+    return mark_safe(
+        "".join(f"<p>{urlize_text(line)}</p>" for line in lines if line)
+    )
+
+
+@register.simple_tag
+def citation_html(citation, title="", url=""):
+    """Render a plain citation with the title as <cite> and the URL as a link.
+
+    The citation text does not change, so the copy button can use the plain
+    string. A title or URL that is not found in the citation is ignored.
+    """
+    if not citation:
+        return ""
+
+    html = str(conditional_escape(citation))
+
+    escaped_title = str(conditional_escape(title or ""))
+    if escaped_title:
+        html = html.replace(
+            f". {escaped_title}.",
+            f'. <cite class="italic">{escaped_title}</cite>.',
+            1,
+        )
+
+    escaped_url = str(conditional_escape(url or ""))
+    if escaped_url and escaped_url in html:
+        link = (
+            f'<a href="{escaped_url}" class="text-primary hover:underline">'
+            f"{escaped_url}</a>"
+        )
+        head, _, tail = html.rpartition(escaped_url)
+        html = f"{head}{link}{tail}"
+
+    return mark_safe(html)
+
+
+@register.filter
+def people_byline(people):
+    """Prepare people for a compact byline with numbered affiliations.
+
+    The order of the people does not change. Each distinct affiliation gets
+    a number in order of first use, as in the author line of a paper. The
+    numbers are left out when all people share one affiliation.
+    """
+    affiliations: list[str] = []
+    entries = []
+    for person in people or []:
+        affiliation = (getattr(person, "affiliation", None) or "").strip()
+        if affiliation and affiliation not in affiliations:
+            affiliations.append(affiliation)
+        name = " ".join(
+            part.strip()
+            for part in (
+                getattr(person, "given_name", None),
+                getattr(person, "family_name", None),
+            )
+            if part and part.strip()
+        )
+        entries.append(
+            {
+                "name": name,
+                "affiliation": affiliation,
+                "role": normalize_role(getattr(person, "role", None)),
+                "identifier": mark_safe(
+                    format_identifier_icon_html(
+                        getattr(person, "name_identifier", None),
+                        getattr(person, "name_identifier_type", None),
+                    )
+                ),
+            }
+        )
+
+    numbered = len(affiliations) > 1 or any(
+        not entry["affiliation"] for entry in entries
+    )
+    for entry in entries:
+        entry["marker"] = (
+            affiliations.index(entry["affiliation"]) + 1
+            if numbered and entry["affiliation"]
+            else None
+        )
+
+    return {"people": entries, "affiliations": affiliations, "numbered": numbered}
 
 
 @register.filter

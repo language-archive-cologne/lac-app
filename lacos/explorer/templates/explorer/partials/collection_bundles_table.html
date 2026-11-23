@@ -10,21 +10,21 @@
 
   <div class="bg-base-100 shadow-sm border border-base-300 rounded-xl overflow-hidden">
     <!-- Mobile card view -->
-    <div class="lg:hidden divide-y divide-base-200">
+    <div class="lg:hidden divide-y divide-base-300">
       {% for bundle_info in bundle_contexts %}
         {% with bundle=bundle_info.bundle level=bundle_info.access_level|default:bundle_info.acl_check_result.access_level %}
           <a href="{% url 'explorer:bundle_detail' pk=bundle.pk %}" class="block px-4 py-4 hover:bg-base-200 transition-colors">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
+                <div class="flex items-start gap-2">
                   {% if level == 'public' %}
-                    <span class="badge badge-success badge-xs">{% translate "Public" %}</span>
+                    <span class="badge badge-success badge-xs mt-0.5 shrink-0">{% translate "Public" %}</span>
                   {% elif level == 'academic' %}
-                    <span class="badge badge-warning badge-xs">{% translate "Academic" %}</span>
+                    <span class="badge badge-warning badge-xs mt-0.5 shrink-0">{% translate "Academic" %}</span>
                   {% else %}
-                    <span class="badge badge-xs bg-amber-600 text-white border-amber-600">{% translate "Restricted" %}</span>
+                    <span class="badge badge-xs bg-amber-600 text-white border-amber-600 mt-0.5 shrink-0">{% translate "Restricted" %}</span>
                   {% endif %}
-                  <span class="font-semibold text-base-content leading-snug truncate">
+                  <span class="min-w-0 font-semibold text-base-content leading-snug break-words">
                     {% if bundle.get_general_info.display_title %}
                       {{ bundle.get_general_info.display_title }}
                     {% elif bundle.get_general_info.title %}
@@ -87,10 +87,10 @@
     </div>
     <!-- Desktop table view -->
     <div class="hidden lg:block">
-    <table class="min-w-full divide-y divide-base-300">
+    <table class="w-full table-fixed divide-y divide-base-300">
       <thead class="bg-base-200">
         <tr>
-          <th scope="col" class="px-4 py-4 text-left text-xs font-semibold text-base-content/70 uppercase tracking-wide w-[6%]">
+          <th scope="col" class="px-4 py-4 text-center text-xs font-semibold text-base-content/70 uppercase tracking-wide w-28">
             <button
               hx-get="{{ bundle_sort_base_url }}{{ bundle_sort_separator }}bundle_sort=access&bundle_order={% if bundle_current_sort == 'access' and bundle_current_order == 'asc' %}desc{% else %}asc{% endif %}&bundle_page=1"
               hx-target="#collection-bundles-table"
@@ -105,7 +105,7 @@
               </span>
             </button>
           </th>
-          <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-base-content/70 uppercase tracking-wide w-[24%]">
+          <th scope="col" class="px-6 py-4 text-center text-xs font-semibold text-base-content/70 uppercase tracking-wide w-[26%]">
             <button
               hx-get="{{ bundle_sort_base_url }}{{ bundle_sort_separator }}bundle_sort=name&bundle_order={% if bundle_current_sort == 'name' and bundle_current_order == 'asc' %}desc{% else %}asc{% endif %}&bundle_page=1"
               hx-target="#collection-bundles-table"
@@ -120,15 +120,15 @@
               </span>
             </button>
           </th>
-          <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-base-content/70 uppercase tracking-wide w-[40%]">{% translate "Description" %}</th>
-          <th scope="col" class="px-6 py-4 text-left text-xs font-semibold text-base-content/70 uppercase tracking-wide w-[30%]">{% translate "Files" %}</th>
+          <th scope="col" class="px-6 py-4 text-center text-xs font-semibold text-base-content/70 uppercase tracking-wide">{% translate "Description" %}</th>
+          <th scope="col" class="px-6 py-4 text-center text-xs font-semibold text-base-content/70 uppercase tracking-wide w-[32%]">{% translate "Files" %}</th>
         </tr>
       </thead>
-      <tbody class="bg-base-100 divide-y divide-base-200">
+      <tbody class="bg-base-100 divide-y divide-base-300">
         {% for bundle_info in bundle_contexts %}
           {% with bundle=bundle_info.bundle level=bundle_info.access_level|default:bundle_info.acl_check_result.access_level %}
             <tr class="hover:bg-base-200 transition-colors" data-bundle-row data-bundle-id="{{ bundle.pk }}">
-              <td class="px-4 py-5 align-top text-sm">
+              <td class="px-4 py-4 align-top text-sm">
                 {% if level == 'public' %}
                   <div class="tooltip tooltip-right" data-tip="{% translate 'Anyone can read' %}">
                     <span class="badge badge-success badge-sm cursor-help">{% translate "Public" %}</span>
@@ -143,8 +143,8 @@
                   </div>
                 {% endif %}
               </td>
-              <td class="px-6 py-5 align-top">
-                <div class="text-sm font-medium text-base-content hover:text-primary">
+              <td class="px-6 py-4 align-top">
+                <div class="text-base font-semibold leading-snug text-base-content hover:text-primary break-words">
                   <a href="{% url 'explorer:bundle_detail' pk=bundle.pk %}">
                     {% if bundle.get_general_info.display_title %}
                       {{ bundle.get_general_info.display_title }}
@@ -171,32 +171,32 @@
                   </div>
                 {% endif %}
               </td>
-              <td class="px-6 py-5 text-sm text-base-content/70 align-top">
+              <td class="px-6 py-4 text-sm text-base-content/70 align-top break-words">
                 {% if bundle.get_general_info.description %}
                   {{ bundle.get_general_info.description|urlize }}
                 {% endif %}
               </td>
-              <td class="px-6 py-5 text-sm text-base-content/70 align-top">
+              <td class="px-6 py-4 text-sm text-base-content/70 align-top">
                 {% if bundle_info.primary_resources and bundle_info.can_read_bundle %}
-                  <div class="space-y-3">
+                  <div class="space-y-2">
                     {% if bundle_info.media_resources %}
                       <div>
-                        <p class="text-xs font-semibold text-base-content/70 mb-2">{% translate "Media Files" %}</p>
-                        <ul class="space-y-1.5">
+                        <p class="text-xs font-semibold text-base-content/70 mb-1">{% translate "Media Files" %}</p>
+                        <ul class="space-y-0.5">
                           {% for resource in bundle_info.media_resources %}
-                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-1 transition-colors"
+                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-0.5 transition-colors"
                                 data-resource-id="{{ resource.id }}"
                                 data-bundle-id="{{ bundle.pk }}"
                                 data-filename="{{ resource.file_name }}"
                                 data-size="{{ resource.size_bytes|default:0 }}">
                               <input type="checkbox" class="checkbox checkbox-xs bundle-resource-checkbox mr-1.5" />
-                              <span class="truncate max-w-[120px] mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
+                              <span class="min-w-0 truncate mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
                               {% with ext=resource|file_extension %}
                                 {% if ext %}
-                                  <span class="badge badge-xs badge-ghost font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
+                                  <span class="badge badge-xs badge-ghost shrink-0 font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
                                 {% endif %}
                               {% endwith %}
-                              <div class="flex space-x-1 ml-auto">
+                              <div class="flex shrink-0 space-x-1 ml-auto pl-2">
                                 <button
                                    type="button"
                                    class="btn btn-circle btn-primary btn-xs single-download-btn"
@@ -243,22 +243,22 @@
 
                     {% if bundle_info.written_resources %}
                       <div>
-                        <p class="text-xs font-semibold text-base-content/70 mb-2">{% translate "Written Files" %}</p>
-                        <ul class="space-y-1.5">
+                        <p class="text-xs font-semibold text-base-content/70 mb-1">{% translate "Written Files" %}</p>
+                        <ul class="space-y-0.5">
                           {% for resource in bundle_info.written_resources %}
-                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-1 transition-colors"
+                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-0.5 transition-colors"
                                 data-resource-id="{{ resource.id }}"
                                 data-bundle-id="{{ bundle.pk }}"
                                 data-filename="{{ resource.file_name }}"
                                 data-size="{{ resource.size_bytes|default:0 }}">
                               <input type="checkbox" class="checkbox checkbox-xs bundle-resource-checkbox mr-1.5" />
-                              <span class="truncate max-w-[120px] mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
+                              <span class="min-w-0 truncate mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
                               {% with ext=resource|file_extension %}
                                 {% if ext %}
-                                  <span class="badge badge-xs badge-ghost font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
+                                  <span class="badge badge-xs badge-ghost shrink-0 font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
                                 {% endif %}
                               {% endwith %}
-                              <div class="flex space-x-1 ml-auto">
+                              <div class="flex shrink-0 space-x-1 ml-auto pl-2">
                                 <button
                                    type="button"
                                    class="btn btn-circle btn-primary btn-xs single-download-btn"
@@ -305,22 +305,22 @@
 
                     {% if bundle_info.other_resources %}
                       <div>
-                        <p class="text-xs font-semibold text-base-content/70 mb-2">{% translate "Other Files" %}</p>
-                        <ul class="space-y-1.5">
+                        <p class="text-xs font-semibold text-base-content/70 mb-1">{% translate "Other Files" %}</p>
+                        <ul class="space-y-0.5">
                           {% for resource in bundle_info.other_resources %}
-                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-1 transition-colors"
+                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-0.5 transition-colors"
                                 data-resource-id="{{ resource.id }}"
                                 data-bundle-id="{{ bundle.pk }}"
                                 data-filename="{{ resource.file_name }}"
                                 data-size="{{ resource.size_bytes|default:0 }}">
                               <input type="checkbox" class="checkbox checkbox-xs bundle-resource-checkbox mr-1.5" />
-                              <span class="truncate max-w-[120px] mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
+                              <span class="min-w-0 truncate mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
                               {% with ext=resource|file_extension %}
                                 {% if ext %}
-                                  <span class="badge badge-xs badge-ghost font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
+                                  <span class="badge badge-xs badge-ghost shrink-0 font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
                                 {% endif %}
                               {% endwith %}
-                              <div class="flex space-x-1 ml-auto">
+                              <div class="flex shrink-0 space-x-1 ml-auto pl-2">
                                 <button
                                    type="button"
                                    class="btn btn-circle btn-primary btn-xs single-download-btn"
@@ -341,22 +341,22 @@
 
                     {% if bundle_info.metadata_files %}
                       <div>
-                        <p class="text-xs font-semibold text-base-content/70 mb-2">{% translate "Metadata Files" %}</p>
-                        <ul class="space-y-1.5">
+                        <p class="text-xs font-semibold text-base-content/70 mb-1">{% translate "Metadata Files" %}</p>
+                        <ul class="space-y-0.5">
                           {% for resource in bundle_info.metadata_files %}
-                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-1 transition-colors"
+                            <li class="bundle-resource-item text-xs flex items-center rounded-md px-1.5 py-0.5 transition-colors"
                                 data-resource-id="{{ resource.id }}"
                                 data-bundle-id="{{ bundle.pk }}"
                                 data-filename="{{ resource.file_name }}"
                                 data-size="{{ resource.size_bytes|default:0 }}">
                               <input type="checkbox" class="checkbox checkbox-xs bundle-resource-checkbox mr-1.5" />
-                              <span class="truncate max-w-[120px] mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
+                              <span class="min-w-0 truncate mr-1 text-base-content" title="{{ resource.file_name }}">{{ resource.file_name }}</span>
                               {% with ext=resource|file_extension %}
                                 {% if ext %}
-                                  <span class="badge badge-xs badge-ghost font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
+                                  <span class="badge badge-xs badge-ghost shrink-0 font-mono text-base-content/60" title="{{ resource.mime_type }}">{{ ext }}</span>
                                 {% endif %}
                               {% endwith %}
-                              <div class="flex space-x-1 ml-auto">
+                              <div class="flex shrink-0 space-x-1 ml-auto pl-2">
                                 <button
                                    type="button"
                                    class="btn btn-circle btn-primary btn-xs single-download-btn"

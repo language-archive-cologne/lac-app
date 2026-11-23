@@ -33,15 +33,44 @@
 
   <div class="bg-base-100 shadow-sm border border-base-300 rounded-xl mb-8">
     <div class="px-4 py-4 sm:px-8 sm:py-6 border-b border-base-300">
-      <h1 class="text-xl sm:text-3xl font-light text-base-content tracking-tight">
-        {% if collection.get_general_info.display_title %}
-          {{ collection.get_general_info.display_title }}
-        {% elif collection.get_general_info.title %}
-          {{ collection.get_general_info.title }}
-        {% else %}
-          {{ collection.identifier }}
+      <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <h1 class="min-w-0 text-xl sm:text-3xl font-light text-base-content tracking-tight">
+          {% firstof collection.get_general_info.display_title collection.get_general_info.title collection.identifier %}
+        </h1>
+        {% if collection.identifier %}
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium text-base-content/60 uppercase tracking-wide">BLAM {% translate "Metadata" %}</span>
+            <div class="join">
+              <button type="button" data-metadata-open="jsonld" class="btn btn-sm join-item gap-1.5 font-mono font-normal" title="{% translate 'View' %} JSON-LD">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                JSON-LD
+              </button>
+              <a href="{% url 'explorer:collection_jsonld_by_handle' handle=collection.handle_path %}" download class="btn btn-sm btn-square join-item" title="{% translate 'Download' %} JSON-LD" aria-label="{% translate 'Download' %} JSON-LD">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+              </a>
+            </div>
+            <div class="join">
+              <button type="button" data-metadata-open="xml" class="btn btn-sm join-item gap-1.5 font-mono font-normal" title="{% translate 'View' %} XML">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                XML
+              </button>
+              <a href="{% url 'explorer:collection_xml_by_handle' handle=collection.handle_path %}" download class="btn btn-sm btn-square join-item" title="{% translate 'Download' %} XML" aria-label="{% translate 'Download' %} XML">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+              </a>
+            </div>
+          </div>
         {% endif %}
-      </h1>
+      </div>
       {% with access_level=collection_acl_check_result.access_level|default:'restricted' %}
         <div class="mt-2 flex items-center gap-2 flex-wrap">
           {% if access_level == 'public' %}
@@ -73,16 +102,16 @@
               </a>
             {% endfor %}
           {% endif %}
+          {% if bundle_access_summary.total %}
+            <span class="hidden sm:inline text-base-content/30" aria-hidden="true">·</span>
+            <span class="basis-full sm:hidden" aria-hidden="true"></span>
+            <span class="text-xs font-medium text-base-content/60 uppercase tracking-wide">{% translate "Bundle Access Overview" %}:</span>
+            {% if bundle_access_summary.public %}<span class="badge badge-success badge-sm">{% translate "Public" %} {{ bundle_access_summary.public }}</span>{% endif %}
+            {% if bundle_access_summary.academic %}<span class="badge badge-warning badge-sm">{% translate "Academic" %} {{ bundle_access_summary.academic }}</span>{% endif %}
+            {% if bundle_access_summary.restricted %}<span class="badge badge-sm bg-amber-600 text-white border-amber-600">{% translate "Restricted" %} {{ bundle_access_summary.restricted }}</span>{% endif %}
+          {% endif %}
         </div>
       {% endwith %}
-      {% if bundle_access_summary.total %}
-        <div class="mt-3 flex flex-wrap items-center gap-2">
-          <span class="text-xs font-medium text-base-content/60 uppercase tracking-wide">{% translate "Bundle Access Overview" %}:</span>
-          {% if bundle_access_summary.public %}<span class="badge badge-success badge-sm">{% translate "Public" %} {{ bundle_access_summary.public }}</span>{% endif %}
-          {% if bundle_access_summary.academic %}<span class="badge badge-warning badge-sm">{% translate "Academic" %} {{ bundle_access_summary.academic }}</span>{% endif %}
-          {% if bundle_access_summary.restricted %}<span class="badge badge-sm bg-amber-600 text-white border-amber-600">{% translate "Restricted" %} {{ bundle_access_summary.restricted }}</span>{% endif %}
-        </div>
-      {% endif %}
 
       {% if collection.identifier %}
         <!-- Handle -->
@@ -104,64 +133,46 @@
             </svg>
           </button>
         </div>
-
-        <!-- Metadata -->
-        <div class="mt-3">
-          <span class="text-xs font-medium text-base-content/60 uppercase tracking-wide">BLAM {% translate "Metadata" %}:</span>
-          <div class="mt-1 grid grid-cols-[4rem_auto] gap-y-0.5 items-center">
-            <span class="text-xs font-mono text-base-content/70">JSON-LD</span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="openMetadataModal('jsonld')" class="btn btn-xs btn-ghost btn-square" title="{% translate 'View' %}">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              </button>
-              <a href="{% url 'explorer:collection_jsonld_by_handle' handle=collection.handle_path %}" download class="btn btn-xs btn-ghost btn-square" title="{% translate 'Download' %}">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-              </a>
-            </div>
-            <span class="text-xs font-mono text-base-content/70">XML</span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="openMetadataModal('xml')" class="btn btn-xs btn-ghost btn-square" title="{% translate 'View' %}">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              </button>
-              <a href="{% url 'explorer:collection_xml_by_handle' handle=collection.handle_path %}" download class="btn btn-xs btn-ghost btn-square" title="{% translate 'Download' %}">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-              </a>
-            </div>
-          </div>
-        </div>
-
       {% endif %}
     </div>
 
-    <div class="px-8 py-6">
-      <!-- Collection Info -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div>
-          <h2 class="text-xl font-light text-base-content mb-4 tracking-tight">{% translate "General Information" %}</h2>
-          <dl class="space-y-4">
-            {% if collection.get_general_info.description %}
-              <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Description" %}</dt>
-                <dd class="text-sm text-base-content leading-relaxed">{{ collection.get_general_info.description|urlize_text }}</dd>
-              </div>
-            {% endif %}
+    <div class="px-4 py-5 sm:px-8 sm:py-6">
+      <!-- Collection Info: description and people in the main column, short facts and the citation in the side column -->
+      {% with info=collection.get_general_info publication=collection_publication creators=collection_creators %}
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-x-10 gap-y-8">
+        <div class="order-2 lg:order-1 lg:col-span-2 min-w-0 space-y-8">
+          {% if info.description %}
+            {% include "explorer/partials/description.html" with description=info.description block_id="collection-description" %}
+          {% endif %}
 
-            {% if collection.get_general_info.object_languages.all %}
-              <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Languages" %}</dt>
+          {% if publication and creators %}
+            <section>
+              <h2 class="text-xl font-light text-base-content mb-3 tracking-tight">{% translate "Creators" %}</h2>
+              {% translate "Creators" as creators_title %}
+              {% translate "See all creators" as creators_see_all %}
+              {% include "explorer/partials/people_byline.html" with people=creators limit=8 limit_slice=":8" modal_id="collection-creators-modal" modal_title=creators_title see_all_label=creators_see_all %}
+            </section>
+          {% endif %}
+
+          {% if publication and publication.contributors.all %}
+            <section>
+              <h2 class="text-xl font-light text-base-content mb-3 tracking-tight">{% translate "Contributors" %}</h2>
+              {% translate "Contributors" as contributors_title %}
+              {% translate "See all contributors" as contributors_see_all %}
+              {% include "explorer/partials/people_byline.html" with people=publication.contributors.all limit=4 limit_slice=":4" modal_id="collection-contributors-modal" modal_title=contributors_title see_all_label=contributors_see_all show_role=True %}
+            </section>
+          {% endif %}
+        </div>
+
+        {# Below lg the aside has no box of its own: the facts go above the main column and the citation goes below it. #}
+        <aside class="contents lg:block lg:order-2 lg:sticky lg:top-6 lg:self-start">
+          <dl class="order-1 grid grid-cols-2 lg:grid-cols-1 gap-x-6 gap-y-5">
+            {% if info.object_languages.all %}
+              <div class="col-span-2 lg:col-span-1">
+                <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Languages" %}</dt>
                 <dd>
                   <div class="flex flex-wrap gap-1.5">
-                    {% for language in collection.get_general_info.object_languages.all %}
+                    {% for language in info.object_languages.all %}
                       {% include "explorer/partials/language_chip.html" with language=language %}
                     {% endfor %}
                   </div>
@@ -169,12 +180,12 @@
               </div>
             {% endif %}
 
-            {% if collection.get_general_info.keywords.all %}
-              <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Keywords" %}</dt>
+            {% if info.keywords.all %}
+              <div class="col-span-2 lg:col-span-1">
+                <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Keywords" %}</dt>
                 <dd>
                   <div class="flex flex-wrap gap-1.5">
-                    {% for keyword in collection.get_general_info.keywords.all %}
+                    {% for keyword in info.keywords.all %}
                       {% include "explorer/partials/keyword_chip.html" with value=keyword.value %}
                     {% endfor %}
                   </div>
@@ -183,8 +194,8 @@
             {% endif %}
 
             {% if collection.region_facet or collection.country_facet %}
-              <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Location" %}</dt>
+              <div class="col-span-2 lg:col-span-1">
+                <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Location" %}</dt>
                 <dd class="text-sm text-base-content">
                   {% if collection.geo_location %}
 	                    <button
@@ -205,255 +216,31 @@
               </div>
             {% endif %}
 
-            {% if collection.get_general_info.recording_date %}
-              <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Recording Date" %}</dt>
-                <dd class="text-sm text-base-content">{{ collection.get_general_info.recording_date|date:"F Y" }}</dd>
-              </div>
-            {% endif %}
-          </dl>
-        </div>
-
-        <div>
-          <h2 class="text-xl font-light text-base-content mb-4 tracking-tight">{% translate "Publication Information" %}</h2>
-          {% with publication=collection_publication creators=collection_creators %}
-          <dl class="space-y-4">
             {% if publication and publication.publication_year %}
               <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Publication Year" %}</dt>
+                <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Publication Year" %}</dt>
                 <dd class="text-sm text-base-content">{{ publication.publication_year }}</dd>
               </div>
             {% endif %}
 
-            {% if publication and creators %}
+            {% if info.recording_date %}
               <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Creators" %}</dt>
-                <dd class="text-sm text-base-content">
-                  {% for creator in creators %}
-                    <div class="{% if not forloop.first %}mt-3 pt-3 border-t border-base-200{% endif %}">
-                      <div class="font-medium">
-                        {% if creator.given_name %}{{ creator.given_name }} {% endif %}{{ creator.family_name }}
-                      </div>
-                      {% if creator.affiliation %}
-                        <div class="text-xs text-base-content/60 mt-0.5">{{ creator.affiliation }}</div>
-                      {% endif %}
-                      {% if creator.name_identifier %}
-                        {{ creator|creator_identifier_display }}
-                      {% endif %}
-                    </div>
-                  {% endfor %}
-                </dd>
+                <dt class="text-xs font-medium text-base-content/60 uppercase tracking-wide mb-1.5">{% translate "Recording Date" %}</dt>
+                <dd class="text-sm text-base-content">{{ info.recording_date|date:"F Y" }}</dd>
               </div>
-            {% endif %}
-
-            {% if publication and publication.contributors.all %}
-              {% with contributors=publication.contributors.all %}
-              <div>
-                <dt class="text-sm font-semibold text-base-content/70 mb-1.5">{% translate "Contributors" %}</dt>
-                <dd class="text-sm text-base-content">
-                  {% for contributor in contributors|slice:":3" %}
-                    <div class="{% if not forloop.first %}mt-3 pt-3 border-t border-base-200{% endif %}">
-                      <div class="font-medium">
-                        {% if contributor.given_name %}{{ contributor.given_name }} {% endif %}{{ contributor.family_name }}
-                      </div>
-                      {% if contributor.role %}
-                        <div class="text-xs text-base-content/70 mt-0.5">{{ contributor.role|normalize_role }}</div>
-                      {% endif %}
-                      {% if contributor.affiliation %}
-                        <div class="text-xs text-base-content/60 mt-0.5">{{ contributor.affiliation }}</div>
-                      {% endif %}
-                      {% if contributor.name_identifier %}
-                        {{ contributor|creator_identifier_display }}
-                      {% endif %}
-                    </div>
-                  {% endfor %}
-                  {% if contributors|length > 3 %}
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-sm mt-3"
-                      onclick="document.getElementById('collection-contributors-modal').showModal()"
-                    >
-                      {% translate "See all contributors" %} ({{ contributors|length }})
-                    </button>
-                  {% endif %}
-                </dd>
-              </div>
-
-              {% if contributors|length > 3 %}
-                <dialog id="collection-contributors-modal" class="modal">
-                  <div class="modal-box max-w-2xl">
-                    <h3 class="text-lg font-semibold">
-                      {% translate "Contributors" %} ({{ contributors|length }})
-                    </h3>
-                    <div class="mt-4 max-h-[70vh] overflow-y-auto pr-1 space-y-3">
-                      {% for contributor in contributors %}
-                        <div class="{% if not forloop.first %}pt-3 border-t border-base-200{% endif %}">
-                          <div class="font-medium">
-                            {% if contributor.given_name %}{{ contributor.given_name }} {% endif %}{{ contributor.family_name }}
-                          </div>
-                          {% if contributor.role %}
-                            <div class="text-xs text-base-content/70 mt-0.5">{{ contributor.role|normalize_role }}</div>
-                          {% endif %}
-                          {% if contributor.affiliation %}
-                            <div class="text-xs text-base-content/60 mt-0.5">{{ contributor.affiliation }}</div>
-                          {% endif %}
-                          {% if contributor.name_identifier %}
-                            {{ contributor|creator_identifier_display }}
-                          {% endif %}
-                        </div>
-                      {% endfor %}
-                    </div>
-                    <div class="modal-action">
-                      <form method="dialog">
-                        <button class="btn">{% translate "Close" %}</button>
-                      </form>
-                    </div>
-                  </div>
-                  <form method="dialog" class="modal-backdrop">
-                    <button>{% translate "close" %}</button>
-                  </form>
-                </dialog>
-              {% endif %}
-              {% endwith %}
             {% endif %}
           </dl>
-          {% endwith %}
-        </div>
+          {% if citation %}
+            <div class="order-3 min-w-0 lg:mt-5">
+              {% include "explorer/partials/citation.html" with citation=citation title=info.display_title url=collection.handle_url block_id="collection-citation" %}
+            </div>
+          {% endif %}
+        </aside>
       </div>
-
-      {% if citation %}
-      <!-- Citation -->
-      <div class="mt-8 pt-6 border-t border-base-300">
-        <h2 class="text-xl font-light text-base-content mb-4 tracking-tight">{% translate "How to Cite" %}</h2>
-        <div class="p-4 rounded-xl bg-base-200/50 border border-base-300">
-          <p class="text-sm text-base-content leading-relaxed break-words">{{ citation }}</p>
-          <button
-            type="button"
-            data-copy-text="{{ citation }}"
-            data-copy-default-label="{% translate 'Copy' %}"
-            data-copy-success-label="{% translate 'Copied!' %}"
-            class="btn btn-xs btn-ghost gap-1 mt-2"
-            title="{% translate 'Copy citation' %}"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            <span data-copy-label>{% translate "Copy" %}</span>
-          </button>
-        </div>
-      </div>
-      {% endif %}
+      {% endwith %}
 
       {% if additional_metadata_files %}
-      <!-- Additional Metadata Files -->
-      <div class="mt-8 pt-6 border-t border-base-300">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <h2 class="text-xl font-light text-base-content tracking-tight flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            {% translate "Additional Metadata" %}
-          </h2>
-          <div class="flex items-center gap-3">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" class="checkbox checkbox-sm collection-select-all" id="collection-select-all-checkbox" />
-              <span class="text-sm collection-select-all-label select-all-label">{% translate "Select All" %}</span>
-            </label>
-            <button id="collection-download-selected" class="btn btn-primary btn-sm" disabled>
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              {% translate "Download Selected" %}
-            </button>
-          </div>
-        </div>
-        <div id="collection-metadata-container" class="space-y-3" data-select-all-id="collection-select-all-checkbox">
-          {% for file in additional_metadata_files %}
-            <div class="resource-item flex items-center justify-between p-3 bg-base-200 rounded-lg"
-                 data-resource-id="{{ file.id }}"
-                 data-size="{{ file.size_bytes|default:0 }}"
-                 data-filename="{{ file.file_name }}"
-                 data-bucket="{{ file.s3_location.s3_bucket|default:'' }}"
-                 data-key="{{ file.s3_location.s3_key|default:'' }}">
-              <div class="flex items-center gap-3 flex-1 min-w-0">
-                <input type="checkbox" class="checkbox checkbox-sm resource-checkbox" />
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-medium text-base-content break-words">{{ file.file_name }}</div>
-                  {% with ext=file|file_extension %}
-                    {% if ext %}
-                      <span class="badge badge-xs badge-ghost font-mono text-base-content/60" title="{{ file.mime_type }}">{{ ext }}</span>
-                    {% else %}
-                      <div class="text-xs text-base-content/60">{{ file.mime_type }}</div>
-                    {% endif %}
-                  {% endwith %}
-                  {% if file.file_pid %}
-                    <div class="mt-1 flex items-center gap-1">
-                      <span class="text-xs text-base-content/60 sm:hidden">Handle</span>
-                      <span class="text-xs font-mono text-base-content/80 break-all hidden sm:inline">{{ file.file_pid }}</span>
-                      <button
-                        type="button"
-                        data-copy-text="{{ file.file_pid|handle_resolver_url }}"
-                        class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-base-content"
-                        title="{% translate 'Copy handle URL' %}"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                      </button>
-                    </div>
-                  {% endif %}
-                  {% if file.file_description %}
-                    <div class="mt-1 text-sm text-base-content/70 break-words">{{ file.file_description }}</div>
-                  {% endif %}
-                </div>
-              </div>
-              <div class="flex-shrink-0">
-                <!-- Download button -->
-                <button type="button"
-                   class="btn btn-circle btn-primary btn-sm single-download-btn"
-                   title="{% translate 'Download' %}"
-                   data-bucket="{{ file.s3_location.s3_bucket|default:'' }}"
-                   data-key="{{ file.s3_location.s3_key|default:'' }}"
-                   data-filename="{{ file.file_name }}"
-                   data-resource-url="{% url 'explorer:collection_resource_by_handle' handle=collection.handle_path resource_id=file.file_pid|strip_hdl %}">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="size-[1.2em]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                </button>
-
-                <!-- Play button for audio/video -->
-                {% if file|is_media_type:"audio" or file|is_media_type:"video" %}
-                  <a href="{% url 'explorer:collection_resource_by_handle' handle=collection.handle_path resource_id=file.file_pid|strip_hdl %}?action=play"
-                     hx-get="{% url 'explorer:collection_resource_by_handle' handle=collection.handle_path resource_id=file.file_pid|strip_hdl %}?action=play"
-                     hx-target="#resource-modal-content"
-                     hx-swap="innerHTML"
-                     hx-push-url="false"
-                     class="btn btn-circle btn-success btn-sm"
-                     title="{% translate 'Play' %}">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-[1.2em]">
-                      <path d="M8 5.14v14.72a1 1 0 001.5.86l11-7.36a1 1 0 000-1.72l-11-7.36A1 1 0 008 5.14z" />
-                    </svg>
-                  </a>
-                {% elif file|is_media_type:"image" or file|is_media_type:"pdf" or file|is_media_type:"xml" or file|is_media_type:"markdown" %}
-                  <!-- View button for images and PDFs -->
-                  <a href="{% url 'explorer:collection_resource_by_handle' handle=collection.handle_path resource_id=file.file_pid|strip_hdl %}?action=view"
-                     hx-get="{% url 'explorer:collection_resource_by_handle' handle=collection.handle_path resource_id=file.file_pid|strip_hdl %}?action=view"
-                     hx-target="#resource-modal-content"
-                     hx-swap="innerHTML"
-                     hx-push-url="false"
-                     class="btn btn-circle btn-secondary btn-sm"
-                     title="{% translate 'View' %}">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-[1.2em]">
-                      <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" />
-                      <path fill-rule="evenodd" d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 010-1.113zM17.25 12a5.25 5.25 0 11-10.5 0 5.25 5.25 0 0110.5 0z" clip-rule="evenodd" />
-                    </svg>
-                  </a>
-                {% endif %}
-              </div>
-            </div>
-          {% endfor %}
-        </div>
-      </div>
+        {% include "explorer/partials/collection_metadata_files.html" %}
       {% endif %}
     </div>
   </div>
@@ -531,140 +318,10 @@
   <link rel="preload" href="{% static 'vendor/js/pmtiles/pmtiles.js' %}" as="script" />
   <script src="{% static 'vendor/js/maplibre-gl/maplibre-gl.js' %}"></script>
 
-	  <!-- Metadata Viewer Modal -->
-  <div id="metadata-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div
-      class="absolute inset-0 bg-neutral/60"
-      onclick="closeMetadataModal()"
-    ></div>
-    <div class="relative w-full max-w-4xl max-h-[85vh] bg-base-100 rounded-xl shadow-xl flex flex-col">
-      <!-- Header -->
-      <div class="flex items-center justify-between px-6 py-4 border-b border-base-300">
-        <div class="flex items-center gap-4">
-          <h3 class="text-lg font-semibold text-base-content">BLAM Metadata</h3>
-          <!-- Format Toggle -->
-          <div class="join">
-            <button
-              type="button"
-              id="btn-jsonld"
-              class="btn btn-sm join-item btn-active"
-              hx-get="{% url 'explorer:collection_jsonld_by_handle' handle=collection.handle_path %}"
-              hx-target="#metadata-preview-container"
-              hx-swap="innerHTML"
-              hx-indicator="#metadata-loading"
-              hx-on::after-request="updateMetadataUI('jsonld')">
-              JSON-LD
-            </button>
-            <button
-              type="button"
-              id="btn-xml"
-              class="btn btn-sm join-item"
-              hx-get="{% url 'explorer:collection_xml_by_handle' handle=collection.handle_path %}"
-              hx-target="#metadata-preview-container"
-              hx-swap="innerHTML"
-              hx-indicator="#metadata-loading"
-              hx-on::after-request="updateMetadataUI('xml')">
-              XML
-            </button>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <span id="metadata-loading" class="htmx-indicator loading loading-spinner loading-sm"></span>
-          <button
-            type="button"
-            onclick="copyMetadata()"
-            class="btn btn-sm btn-ghost gap-2"
-            title="{% translate 'Copy to clipboard' %}">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            <span id="copy-btn-text">{% translate "Copy" %}</span>
-          </button>
-          <a
-            id="download-link"
-            href="{% url 'explorer:collection_jsonld_by_handle' handle=collection.handle_path %}"
-            class="btn btn-sm btn-primary gap-2"
-            download>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            {% translate "Download" %}
-          </a>
-          <button
-            type="button"
-            onclick="closeMetadataModal()"
-            class="btn btn-sm btn-ghost btn-square"
-            title="{% translate 'Close' %}">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      </div>
-      <!-- Content -->
-      <div id="metadata-preview-container" class="flex-1 overflow-hidden p-6">
-        <pre class="bg-base-200 p-4 rounded-lg text-sm overflow-auto h-full max-h-[60vh] leading-relaxed"><code id="metadata-content" class="language-json"></code></pre>
-      </div>
-    </div>
-  </div>
-
-  <!-- Prism.js for syntax highlighting -->
-  <link rel="stylesheet" href="{% static 'vendor/css/prism.css' %}" />
-  <script src="{% static 'vendor/js/prism.js' %}"></script>
-
-  <script>
-    const metadataUrls = {
-      jsonld: '{% url "explorer:collection_jsonld_by_handle" handle=collection.handle_path %}',
-      xml: '{% url "explorer:collection_xml_by_handle" handle=collection.handle_path %}'
-    };
-    let currentFormat = 'jsonld';
-
-    function openMetadataModal(format) {
-      currentFormat = format;
-      const modal = document.getElementById('metadata-modal');
-      modal.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
-      updateMetadataUI(format);
-      htmx.trigger(document.getElementById('btn-' + format), 'click');
-    }
-
-    function updateMetadataUI(format) {
-      currentFormat = format;
-      document.getElementById('btn-jsonld').classList.toggle('btn-active', format === 'jsonld');
-      document.getElementById('btn-xml').classList.toggle('btn-active', format === 'xml');
-      document.getElementById('download-link').href = metadataUrls[format];
-    }
-
-    function closeMetadataModal() {
-      document.getElementById('metadata-modal').classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
-    }
-
-    function copyMetadata() {
-      const el = document.getElementById('metadata-content');
-      if (!el || !el.textContent) return;
-      navigator.clipboard.writeText(el.textContent).then(() => {
-        const btn = document.getElementById('copy-btn-text');
-        btn.textContent = '{% translate "Copied!" %}';
-        setTimeout(() => btn.textContent = '{% translate "Copy" %}', 2000);
-      });
-    }
-
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        const mapModal = document.getElementById('map-modal');
-        const metadataModal = document.getElementById('metadata-modal');
-
-        if (!mapModal.classList.contains('hidden')) {
-          mapModal.classList.add('hidden');
-          document.body.classList.remove('overflow-hidden');
-        }
-        if (!metadataModal.classList.contains('hidden')) {
-          closeMetadataModal();
-        }
-      }
-    });
-  </script>
+  {% url 'explorer:collection_jsonld_by_handle' handle=collection.handle_path as metadata_jsonld_url %}
+  {% url 'explorer:collection_xml_by_handle' handle=collection.handle_path as metadata_xml_url %}
+  {% firstof collection.get_general_info.display_title collection.get_general_info.title collection.identifier as metadata_title %}
+  {% include "explorer/partials/metadata_modal.html" %}
 
   {% include "dashboard/partials/bundle_download_modal.html" %}
   {% include "dashboard/partials/single_file_download_modal.html" %}
@@ -674,11 +331,11 @@
 {{ block.super }}
 <style>
   #collection-bundles-table .bundle-resource-item:has(.bundle-resource-checkbox:checked) {
-    background-color: hsl(var(--p) / 0.16);
+    background-color: color-mix(in oklab, var(--color-primary) 16%, transparent);
   }
 
   #collection-bundles-table tr:has(.bundle-resource-checkbox:checked) {
-    background-color: hsl(var(--p) / 0.08);
+    background-color: color-mix(in oklab, var(--color-primary) 6%, transparent);
   }
 </style>
 <script type="module">

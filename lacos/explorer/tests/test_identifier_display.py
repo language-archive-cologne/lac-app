@@ -169,3 +169,58 @@ class TestFormatIdentifierHtml:
         html = format_identifier_html('<script>alert("xss")</script>', "OTHER")
         assert "<script>" not in html
         assert "&lt;script&gt;" in html
+
+
+def test_icon_html_for_orcid_is_icon_only_with_accessible_name():
+    from lacos.explorer.identifier_display import format_identifier_icon_html
+
+    html = format_identifier_icon_html("https://orcid.org/0000-0002-5916-3985", "ORCID")
+
+    assert 'href="https://orcid.org/0000-0002-5916-3985"' in html
+    assert 'aria-label="ORCID 0000-0002-5916-3985"' in html
+    assert "<svg" in html
+    assert ">0000-0002-5916-3985<" not in html
+
+
+def test_icon_html_hides_email_and_unknown_types():
+    from lacos.explorer.identifier_display import format_identifier_icon_html
+
+    assert format_identifier_icon_html("a@example.org", "EMAIL") == ""
+    assert format_identifier_icon_html("abc", "OTHER") == ""
+    assert format_identifier_icon_html("", "ORCID") == ""
+
+
+def test_people_byline_numbers_affiliations_in_order_of_first_use():
+    from types import SimpleNamespace
+
+    from lacos.explorer.templatetags.explorer_extras import people_byline
+
+    people = [
+        SimpleNamespace(given_name="Ana", family_name="A", affiliation="Papua"),
+        SimpleNamespace(given_name="Ben", family_name="B", affiliation="Cologne"),
+        SimpleNamespace(given_name=None, family_name="C", affiliation="Papua"),
+        SimpleNamespace(given_name="Dee", family_name="D", affiliation=""),
+    ]
+
+    byline = people_byline(people)
+
+    assert byline["affiliations"] == ["Papua", "Cologne"]
+    assert [entry["name"] for entry in byline["people"]] == ["Ana A", "Ben B", "C", "Dee D"]
+    assert [entry["marker"] for entry in byline["people"]] == [1, 2, 1, None]
+
+
+def test_people_byline_leaves_out_numbers_for_one_shared_affiliation():
+    from types import SimpleNamespace
+
+    from lacos.explorer.templatetags.explorer_extras import people_byline
+
+    people = [
+        SimpleNamespace(given_name="Ana", family_name="A", affiliation="Cologne"),
+        SimpleNamespace(given_name="Ben", family_name="B", affiliation="Cologne"),
+    ]
+
+    byline = people_byline(people)
+
+    assert byline["numbered"] is False
+    assert [entry["marker"] for entry in byline["people"]] == [None, None]
+

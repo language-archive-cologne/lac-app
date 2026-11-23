@@ -267,3 +267,50 @@ def test_bundle_detail_hides_publication_people_when_missing(client):
     page = response.content.decode("utf-8")
     assert "Creators" not in page
     assert "Contributors" not in page
+
+
+@pytest.mark.django_db
+def test_collection_detail_shows_creators_modal_for_long_lists(client):
+    collection = _create_collection("COL-PUB-LONG-CREATORS", "Collection Many Creators")
+    publication = CollectionPublicationInfo.objects.create(
+        collection=collection,
+        publication_year=2024,
+        data_provider="LAC",
+    )
+
+    for idx in range(1, 10):
+        publication.creators.add(
+            CollectionCreator.objects.create(
+                family_name=f"Creator{idx}",
+                given_name=f"Name{idx}",
+            )
+        )
+
+    response = client.get(reverse("explorer:collection_detail", kwargs={"pk": collection.pk}))
+
+    assert response.status_code == 200
+    page = response.content.decode("utf-8")
+    assert "See all creators (9)" in page
+    assert 'id="collection-creators-modal"' in page
+    assert "Name9 Creator9" in page
+
+
+@pytest.mark.django_db
+def test_collection_detail_collapses_only_long_descriptions(client):
+    short = _create_collection("COL-DESC-SHORT", "Short")
+    long = _create_collection("COL-DESC-LONG", "Long")
+    info = long.get_general_info
+    info.description = "First paragraph.\n" + ("Long text. " * 200)
+    info.save()
+
+    short_page = client.get(
+        reverse("explorer:collection_detail", kwargs={"pk": short.pk})
+    ).content.decode("utf-8")
+    long_page = client.get(
+        reverse("explorer:collection_detail", kwargs={"pk": long.pk})
+    ).content.decode("utf-8")
+
+    assert "collection-description-toggle" not in short_page
+    assert "<p>Short description</p>" in short_page
+    assert "collection-description-toggle" in long_page
+    assert "<p>First paragraph.</p>" in long_page

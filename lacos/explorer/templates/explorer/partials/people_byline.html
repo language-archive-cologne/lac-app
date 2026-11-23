@@ -1,0 +1,50 @@
+{% load i18n explorer_extras %}
+{% comment %}
+  Compact list of people (creators or contributors), as the author line of a
+  paper: names in order, numbered affiliations below. Long lists get a dialog
+  with one card per person.
+  Context: people, limit (int), limit_slice (":N"), modal_id, modal_title,
+  see_all_label. Set show_role to show the contributor role.
+{% endcomment %}
+{% with byline=people|slice:limit_slice|people_byline %}
+  <p class="text-sm text-base-content leading-relaxed">
+    {% for entry in byline.people %}<span class="whitespace-nowrap"><span class="font-medium">{{ entry.name }}</span>{% if entry.marker %}<sup class="lac-affiliation-marker">{{ entry.marker }}</sup>{% endif %}{{ entry.identifier }}</span>{% if show_role and entry.role %} <span class="text-xs text-base-content/70">({{ entry.role }})</span>{% endif %}{% if not forloop.last %}, {% elif people|length > limit %}, …{% endif %}{% endfor %}
+  </p>
+  {% if byline.affiliations %}
+    <ol class="mt-1.5 space-y-0.5 text-xs text-base-content/60 leading-snug">
+      {% for affiliation in byline.affiliations %}
+        <li class="break-words">{% if byline.numbered %}<sup class="lac-affiliation-marker ml-0 mr-0.5">{{ forloop.counter }}</sup>{% endif %}{{ affiliation }}</li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+{% endwith %}
+{% if people|length > limit %}
+  <button
+    type="button"
+    class="btn btn-ghost btn-xs -ml-2 mt-1.5"
+    onclick="document.getElementById('{{ modal_id }}').showModal()"
+  >
+    {{ see_all_label }} ({{ people|length }})
+  </button>
+
+  <dialog id="{{ modal_id }}" class="modal">
+    <div class="modal-box max-w-3xl">
+      <h3 class="text-lg font-semibold">{{ modal_title }} ({{ people|length }})</h3>
+      <div class="mt-4 max-h-[70vh] overflow-y-auto pr-1">
+        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {% for person in people %}
+            {% include "explorer/partials/person_card.html" %}
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="modal-action">
+        <form method="dialog">
+          <button class="btn">{% translate "Close" %}</button>
+        </form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>{% translate "close" %}</button>
+    </form>
+  </dialog>
+{% endif %}
