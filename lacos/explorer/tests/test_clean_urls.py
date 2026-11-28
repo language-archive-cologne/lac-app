@@ -145,6 +145,18 @@ def test_collection_accessible_without_explorer_prefix(client):
 
 
 @pytest.mark.django_db
+def test_resource_modal_width_wiring_present(client):
+    """The modal card exposes a stable id and loads the width module."""
+    collection = _create_collection()
+    response = client.get(f"/collections/{collection.handle_path}/")
+
+    assert response.status_code == 200
+    html = response.content.decode("utf-8")
+    assert 'id="resource-modal-card"' in html
+    assert "js/src/resource-modal-width.js" in html
+
+
+@pytest.mark.django_db
 def test_collection_url_reverse_has_no_explorer_prefix(client):
     collection = _create_collection()
     url = reverse("explorer:collection_detail_by_handle", kwargs={"handle": collection.handle_path})
