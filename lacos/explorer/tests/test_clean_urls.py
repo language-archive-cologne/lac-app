@@ -145,6 +145,18 @@ def test_collection_accessible_without_explorer_prefix(client):
 
 
 @pytest.mark.django_db
+def test_resource_modal_width_wiring_present(client):
+    """The modal card exposes a stable id and loads the width module."""
+    collection = _create_collection()
+    response = client.get(f"/collections/{collection.handle_path}/")
+
+    assert response.status_code == 200
+    html = response.content.decode("utf-8")
+    assert 'id="resource-modal-card"' in html
+    assert "js/src/resource-modal-width.js" in html
+
+
+@pytest.mark.django_db
 def test_collection_url_reverse_has_no_explorer_prefix(client):
     collection = _create_collection()
     url = reverse("explorer:collection_detail_by_handle", kwargs={"handle": collection.handle_path})
@@ -574,6 +586,48 @@ def test_resource_detail_copy_button_uses_handle_resolver_url(client, monkeypatc
     assert 'id="resource-viewer-content"' in html
     assert 'id="resource-modal"' not in html
     assert 'id="resource-modal-content"' not in html
+
+
+@pytest.mark.django_db
+def test_resource_page_fullpage_button_is_labeled(client, monkeypatch):
+    """The full-page link carries a visible label and the external-link icon."""
+    collection = _create_collection()
+    bundle = _create_bundle(collection)
+    resource = _create_resource(
+        bundle,
+        file_pid="hdl:11341/0000-0000-0000-3236",
+    )
+
+    monkeypatch.setattr(
+        "lacos.explorer.views.bundles.ACLEvaluationService.evaluate",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            allowed=True,
+            access_level="public",
+        ),
+    )
+    monkeypatch.setattr(
+        "lacos.explorer.views.bundles.resolve_resource_to_presigned",
+        lambda *_args, **_kwargs: {
+            "bucket": "test-bucket",
+            "key": "resource.bin",
+            "url": "https://example.test/resource.bin",
+        },
+    )
+    monkeypatch.setattr(
+        "lacos.explorer.views.bundles.ResourceMappingService.generate_presigned_url",
+        lambda *_args, **_kwargs: "https://example.test/download.bin",
+    )
+
+    response = client.get(
+        reverse("resource_by_handle", kwargs={"handle_id": resource.file_pid[4:]})
+    )
+
+    assert response.status_code == 200
+    html = response.content.decode("utf-8")
+    assert "data-expand-fullpage" in html
+    assert "Open resource page" in html
+    # The misleading "maximize" arrows are gone.
+    assert "M4 8V4m0 0h4M4 4l5 5" not in html
 
 
 # --- Backward-compat redirects ---
