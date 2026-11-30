@@ -18,7 +18,7 @@ REMOTE_SAML_PREFLIGHT = REPO_ROOT / "scripts" / "ci" / "remote-saml-preflight.sh
 DEPLOY = REPO_ROOT / "scripts" / "deploy" / "deploy.sh"
 SSH_FILE_MODE = 0o600
 PRODUCTION_RESOURCE_GROUP_JOBS = 3
-NO_DEPS_COMMAND_COUNT = 4
+NO_DEPS_COMMAND_COUNT = 5
 DEV_PUBLIC_INDEX_CONSUMERS = 2
 VALIDATION_JOBS_ON_MERGE_REQUESTS = 3
 
@@ -265,8 +265,21 @@ def test_deploy_does_not_warm_admission_gated_search_pages():
 def test_full_deploy_does_not_build_or_recreate_dependencies():
     deploy = DEPLOY.read_text()
 
-    assert 'docker compose -f "${compose_file}" build django huey' in deploy
+    assert 'docker compose -f "${compose_file}" build pgbouncer django huey' in deploy
     assert deploy.count("--no-deps") >= NO_DEPS_COMMAND_COUNT
+
+
+def test_full_deploy_applies_a_changed_pgbouncer_without_forcing_a_recreate():
+    # A pgbouncer image change must reach running stacks, but a routine deploy
+    # must not drop pooled connections, so compose decides from the image.
+    deploy = DEPLOY.read_text()
+    pgbouncer_up = deploy.index("    pgbouncer </dev/null")
+    command_start = deploy.rindex("docker compose", 0, pgbouncer_up)
+    command = deploy[command_start:pgbouncer_up]
+
+    assert "--force-recreate" not in command
+    assert "--no-deps" in command
+    assert pgbouncer_up < deploy.index('stop -t 30 huey')
 
 
 def test_deploy_ensures_the_cache_service_exists_before_django():

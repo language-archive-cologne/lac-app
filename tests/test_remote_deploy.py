@@ -157,7 +157,11 @@ def test_full_deploy_resets_to_the_exact_pipeline_commit(deployment_repo):
             "compose -f docker-compose.dev.yml up -d --no-build --wait "
             "--wait-timeout 120 cache"
         ),
-        "compose -f docker-compose.dev.yml build django huey",
+        "compose -f docker-compose.dev.yml build pgbouncer django huey",
+        (
+            "compose -f docker-compose.dev.yml up -d --no-deps --wait "
+            "--wait-timeout 120 pgbouncer"
+        ),
         "compose -f docker-compose.dev.yml stop -t 30 huey",
         (
             "compose -f docker-compose.dev.yml up -d --no-deps --force-recreate "

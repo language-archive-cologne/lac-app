@@ -124,8 +124,18 @@ docker compose -f "${compose_file}" up \
 # startup. Recreate django first (healthy implies the manifest is current) so
 # the remaining web services never cache a stale manifest.
 if [[ "${mode}" == "full" ]]; then
-  log "Rebuilding Django and Huey"
-  docker compose -f "${compose_file}" build django huey </dev/null
+  log "Rebuilding PgBouncer, Django and Huey"
+  docker compose -f "${compose_file}" build pgbouncer django huey </dev/null
+  # Without --force-recreate, compose recreates pgbouncer only when its image
+  # or configuration changed, so routine deploys do not drop pooled
+  # connections. It must run before the web services, which wait for it.
+  log "Applying the PgBouncer image if it changed"
+  docker compose -f "${compose_file}" up \
+    -d \
+    --no-deps \
+    --wait \
+    --wait-timeout 120 \
+    pgbouncer </dev/null
   docker compose -f "${compose_file}" stop -t 30 huey </dev/null
   huey_stopped=1
   for web_service in "${web_services[@]}"; do
