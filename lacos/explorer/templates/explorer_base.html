@@ -22,6 +22,7 @@
   <script type="module" src="{% static 'js/src/facet-filter.js' %}"></script>
   <script type="module" src="{% static 'js/src/elan-table-columns.js' %}"></script>
   <script type="module" src="{% static 'js/src/elan-segment-select.js' %}"></script>
+  <script type="module" src="{% static 'js/src/resource-modal-width.js' %}"></script>
 {% endblock javascript %}
 
 {% block modal %}
@@ -36,7 +37,7 @@
 
   <div id="resource-modal" class="fixed inset-0 z-50 hidden items-start justify-center px-4 py-10 overflow-y-auto min-h-[100vh]" aria-hidden="true" role="dialog" aria-modal="true">
     <div class="absolute inset-0 bg-neutral/60" data-modal-close></div>
-    <div class="relative w-full max-w-[90vw] lg:max-w-5xl max-h-[92vh] overflow-auto rounded-2xl bg-base-100 shadow-xl">
+    <div id="resource-modal-card" class="relative w-full max-w-[90vw] lg:max-w-5xl max-h-[92vh] overflow-auto rounded-2xl bg-base-100 shadow-xl">
       <div id="resource-modal-content" class="p-6" data-resource-container></div>
     </div>
   </div>

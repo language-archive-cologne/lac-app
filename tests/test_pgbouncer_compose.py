@@ -77,6 +77,21 @@ def test_pgbouncer_keeps_production_logs_operational_but_not_per_connection():
     assert "stats_period = 60" in template
 
 
+def test_pgbouncer_has_no_pidfile_that_survives_container_restarts():
+    # pgbouncer runs in the foreground as PID 1. A pidfile in the container
+    # layer survives an unclean stop, holds PID 1, and makes pgbouncer refuse
+    # to start after a restart ("pidfile exists, another instance running?").
+    template = (
+        Path(__file__).resolve().parents[1]
+        / "compose"
+        / "production"
+        / "pgbouncer"
+        / "pgbouncer.ini.template"
+    ).read_text()
+
+    assert "pidfile" not in template
+
+
 def test_pgbouncer_entrypoint_keeps_docker_dns_readable_after_privilege_drop():
     entrypoint = (
         Path(__file__).resolve().parents[1]
