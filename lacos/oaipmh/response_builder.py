@@ -19,11 +19,11 @@ from .constants import (
     REPO_OAI_SCHEME,
     REPO_PROTOCOL_VERSION,
     REPO_SAMPLE_IDENTIFIER,
+    XSI_NS,
 )
 from .errors import OAIPMHError, normalize_errors
 
 OAI_NS = "http://www.openarchives.org/OAI/2.0/"
-XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
 OAI_IDENTIFIER_NS = "http://www.openarchives.org/OAI/2.0/oai-identifier"
 DEFAULT_SCHEMA_LOCATION = (
     "http://www.openarchives.org/OAI/2.0/"
@@ -48,8 +48,7 @@ def _base_request_element(oai_request_uri: str, verb: str) -> ET.Element:
 
 def _build_envelope(request: HttpRequest, verb: str) -> ET.Element:
     envelope = ET.Element("{%s}OAI-PMH" % OAI_NS)
-    envelope.set("xmlns:xsi", XSI_NS)
-    envelope.set("xsi:schemaLocation", DEFAULT_SCHEMA_LOCATION)
+    envelope.set(f"{{{XSI_NS}}}schemaLocation", DEFAULT_SCHEMA_LOCATION)
     response_date = ET.SubElement(envelope, "responseDate")
     response_date.text = _now_utc()
     base_uri = request.build_absolute_uri(REPO_BASE_ENDPOINT)

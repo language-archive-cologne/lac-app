@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
+
 REPO_NAME = "LACOS Repository"
 REPO_ADMIN_EMAIL = "lac-helpdesk@uni-koeln.de"
 REPO_PROTOCOL_VERSION = "2.0"
