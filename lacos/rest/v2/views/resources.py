@@ -19,7 +19,13 @@ from lacos.rest.v2.access import (
     ensure_resource_binary_exposed,
     get_parent_bundle_or_404,
 )
-from lacos.explorer.media_utils import determine_media_type, guess_source_mime_type
+from lacos.explorer.media_utils import guess_source_mime_type
+from lacos.rest.v2.resource_links import (
+    resource_download_path as _resource_download_path,
+    resource_media_type as _resource_media_type,
+    resource_stream_path as _resource_stream_path,
+    stream_supported as _stream_supported,
+)
 from lacos.storage.models.s3_resource_location import S3ResourceLocation
 from lacos.storage.services.bucket_service import BucketService
 from lacos.storage.services.presigned_url_cache_service import PresignedUrlCacheService
@@ -71,18 +77,6 @@ def _build_auth_context(request):
     return f"anon:{get_client_ip(request)}"
 
 
-def _resource_download_path(resource) -> str:
-    return f"/api/v2/resources/{resource.id}/content/"
-
-
-def _resource_stream_path(resource) -> str:
-    return f"/api/v2/resources/{resource.id}/stream/"
-
-
-def _resource_media_type(resource) -> str | None:
-    return determine_media_type(resource.mime_type, resource.file_name)
-
-
 def _stream_response_headers(resource) -> dict:
     media_type = _resource_media_type(resource)
     source_mime_type = guess_source_mime_type(
@@ -92,9 +86,6 @@ def _stream_response_headers(resource) -> dict:
     )
     return {"ResponseContentType": source_mime_type} if source_mime_type else {}
 
-
-def _stream_supported(resource) -> bool:
-    return _resource_media_type(resource) in {"audio", "video"}
 
 @extend_schema(
     summary="Get resource metadata",

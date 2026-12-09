@@ -22,3 +22,8 @@ class TestResolveIdentifier:
     def test_not_found_raises_404(self):
         with pytest.raises(Http404):
             resolve_identifier(Collection, "nonexistent")
+
+    def test_resolve_with_queryset(self, collection):
+        qs = Collection.objects.prefetch_related("general_info")
+        result = resolve_identifier(qs, "hdl:11341/0000-0000-0000-TEST")
+        assert result == collection

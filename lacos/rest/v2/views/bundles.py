@@ -17,6 +17,14 @@ from lacos.rest.v2.serializers.bundles import (
     serialize_bundle_list_item,
 )
 
+BUNDLE_DETAIL_PREFETCH = (
+    "resources",
+    "resources__bundle_media_resources",
+    "resources__bundle_written_resources",
+    "resources__bundle_written_resources__annotations",
+    "resources__bundle_other_resources",
+)
+
 
 @extend_schema(
     summary="List bundles",
@@ -80,7 +88,12 @@ def bundle_list(request):
 
 @extend_schema(
     summary="Get bundle detail",
-    description="Returns full JSON-LD metadata for a single bundle. Accepts UUID or handle as identifier.",
+    description=(
+        "Returns full JSON-LD metadata for a single bundle. Accepts UUID or handle as identifier. "
+        "BundleStructuralInfo.BundleResources lists the bundle's MediaResource, WrittenResource and "
+        "OtherResource entries, each with its FilePID, uuid and the /api/v2/resources/ URLs "
+        "for metadata, content and (audio/video) streaming."
+    ),
     tags=["bundles"],
     parameters=[
         OpenApiParameter("identifier", OpenApiTypes.STR, location=OpenApiParameter.PATH, description="Bundle UUID or handle"),
@@ -89,7 +102,7 @@ def bundle_list(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def bundle_detail(request, identifier):
-    bundle = resolve_identifier(Bundle, identifier)
+    bundle = resolve_identifier(Bundle.objects.prefetch_related(*BUNDLE_DETAIL_PREFETCH), identifier)
     denied_response = ensure_metadata_exposed(request.user, bundle)
     if denied_response is not None:
         return denied_response
