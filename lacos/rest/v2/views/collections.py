@@ -1,8 +1,9 @@
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, renderer_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from lacos.rest.v2.renderers import API_RENDERERS
 from lacos.blam.models.collection.collection_repository import Collection
 from lacos.rest.v2.access import ensure_metadata_exposed, filter_exposed_collections
 from lacos.blam.serializers.jsonld import BLAM_CONTEXT
@@ -26,6 +27,7 @@ from lacos.rest.v2.serializers.collections import (
     ],
 )
 @api_view(["GET"])
+@renderer_classes(API_RENDERERS)
 @permission_classes([AllowAny])
 def collection_list(request):
     qs = Collection.objects.prefetch_related(
@@ -64,7 +66,6 @@ def collection_list(request):
             "next": next_url,
             "results": results,
         },
-        content_type="application/ld+json",
     )
 
 
@@ -77,6 +78,7 @@ def collection_list(request):
     ],
 )
 @api_view(["GET"])
+@renderer_classes(API_RENDERERS)
 @permission_classes([AllowAny])
 def collection_detail(request, identifier):
     collection = resolve_identifier(Collection, identifier)
@@ -84,4 +86,4 @@ def collection_detail(request, identifier):
     if denied_response is not None:
         return denied_response
     data = serialize_collection_detail(collection)
-    return Response(data, content_type="application/ld+json")
+    return Response(data)
