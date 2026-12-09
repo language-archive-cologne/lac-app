@@ -1,8 +1,9 @@
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, renderer_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from lacos.rest.v2.renderers import API_RENDERERS
 from lacos.blam.models.bundle.bundle_repository import Bundle
 from lacos.rest.v2.access import ensure_metadata_exposed, filter_exposed_bundles
 from lacos.blam.serializers.jsonld import BLAM_CONTEXT
@@ -39,6 +40,7 @@ BUNDLE_DETAIL_PREFETCH = (
     ],
 )
 @api_view(["GET"])
+@renderer_classes(API_RENDERERS)
 @permission_classes([AllowAny])
 def bundle_list(request):
     qs = Bundle.objects.prefetch_related(
@@ -82,7 +84,6 @@ def bundle_list(request):
             "next": next_url,
             "results": results,
         },
-        content_type="application/ld+json",
     )
 
 
@@ -100,6 +101,7 @@ def bundle_list(request):
     ],
 )
 @api_view(["GET"])
+@renderer_classes(API_RENDERERS)
 @permission_classes([AllowAny])
 def bundle_detail(request, identifier):
     bundle = resolve_identifier(Bundle.objects.prefetch_related(*BUNDLE_DETAIL_PREFETCH), identifier)
@@ -107,4 +109,4 @@ def bundle_detail(request, identifier):
     if denied_response is not None:
         return denied_response
     data = serialize_bundle_detail(bundle)
-    return Response(data, content_type="application/ld+json")
+    return Response(data)

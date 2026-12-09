@@ -7,6 +7,16 @@ from lacos.blam.models.collection.collection_repository import Collection
 from lacos.storage.models.acl_permissions import ACLPermissions
 
 
+@pytest.fixture(autouse=True)
+def _reset_throttle_cache():
+    """DRF throttles count requests in the default cache; isolate each test."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
 @pytest.fixture
 def api_client():
     return APIClient()

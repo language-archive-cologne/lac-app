@@ -5,10 +5,11 @@ from urllib.parse import unquote
 from django.contrib.contenttypes.models import ContentType
 from django.http import Http404, HttpResponseRedirect
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, renderer_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from lacos.rest.v2.renderers import API_RENDERERS
 from lacos.blam.models.bundle.bundle_structural_info import (
     MediaResource,
     OtherResource,
@@ -96,6 +97,7 @@ def _stream_response_headers(resource) -> dict:
     ],
 )
 @api_view(["GET"])
+@renderer_classes(API_RENDERERS)
 @permission_classes([AllowAny])
 def resource_detail(request, identifier):
     resource = _find_resource(identifier)
@@ -132,7 +134,7 @@ def resource_detail(request, identifier):
     except Exception:
         logger.warning("Could not resolve size_bytes for resource %s", identifier)
 
-    return Response(data, content_type="application/ld+json")
+    return Response(data)
 
 
 @extend_schema(
@@ -145,6 +147,7 @@ def resource_detail(request, identifier):
     responses={302: None, 401: None, 403: None, 404: None},
 )
 @api_view(["GET"])
+@renderer_classes(API_RENDERERS)
 @permission_classes([AllowAny])
 def resource_content(request, identifier):
     resource = _find_resource(identifier)
@@ -174,6 +177,7 @@ def resource_content(request, identifier):
     responses={302: None, 401: None, 403: None, 404: None},
 )
 @api_view(["GET"])
+@renderer_classes(API_RENDERERS)
 @permission_classes([AllowAny])
 def resource_stream(request, identifier):
     resource = _find_resource(identifier)
