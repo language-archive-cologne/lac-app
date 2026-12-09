@@ -3,12 +3,18 @@ from django.contrib.contenttypes.models import ContentType
 from rest_framework.response import Response
 
 from lacos.blam.models.bundle.bundle_structural_info import (
+    BundleAdditionalMetadataFile,
     BundleResources,
+    BundleStructuralInfo,
     MediaResource,
     OtherResource,
     WrittenResource,
 )
 from lacos.blam.models.collection.collection_repository import Collection
+from lacos.blam.models.collection.collection_structural_info import (
+    CollectionAdditionalMetadataFile,
+    CollectionStructuralInfo,
+)
 from lacos.storage.models.acl_permissions import ACLPermissions
 from lacos.storage.services.acl_evaluation_service import ACLEvaluationService
 from lacos.storage.services.exposure_policy_service import ExposurePolicyService
@@ -60,7 +66,7 @@ def ensure_resource_binary_exposed(
     detail: str = "access denied",
     policy: ExposurePolicyService | None = None,
 ):
-    get_parent_bundle_or_404(resource)
+    get_parent_container_or_404(resource)
     policy = policy or get_exposure_policy_service()
     if policy.can_download_binary(request.user, resource):
         return None
@@ -142,3 +148,33 @@ def get_parent_bundle_or_404(resource):
         return relation.bundle
 
     raise Http404("Resource is not linked to a bundle")
+
+
+def get_parent_container_or_404(resource):
+    """Return the bundle or collection that owns a resource or metadata file.
+
+    Bundle resources resolve to their bundle. Additional metadata files
+    resolve to the bundle or collection whose structural info lists them.
+    Raises Http404 for an orphan record.
+    """
+    if isinstance(resource, CollectionAdditionalMetadataFile):
+        info = (
+            CollectionStructuralInfo.objects.filter(additional_metadata_files=resource)
+            .select_related("collection")
+            .first()
+        )
+        if info:
+            return info.collection
+        raise Http404("Metadata file is not linked to a collection")
+
+    if isinstance(resource, BundleAdditionalMetadataFile):
+        info = (
+            BundleStructuralInfo.objects.filter(additional_metadata_files=resource)
+            .select_related("bundle")
+            .first()
+        )
+        if info:
+            return info.bundle
+        raise Http404("Metadata file is not linked to a bundle")
+
+    return get_parent_bundle_or_404(resource)
