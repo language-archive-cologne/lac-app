@@ -5,7 +5,7 @@ using BLAM vocabulary terms rather than mapping to external vocabularies like Sc
 """
 
 import json
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from lacos.blam.creator_ordering import (
     ordered_bundle_creators,
@@ -482,8 +482,19 @@ class CollectionJsonLdSerializer:
 class BundleJsonLdSerializer:
     """Serialize a BLAM Bundle to JSON-LD format."""
 
-    def __init__(self, bundle: Bundle):
+    def __init__(
+        self,
+        bundle: Bundle,
+        resource_extras: Optional[Callable[[Any], dict[str, Any]]] = None,
+    ):
+        """
+        Args:
+            bundle: The bundle to serialize.
+            resource_extras: Optional callable returning extra keys to merge
+                into each serialized resource (e.g. API identifiers and URLs).
+        """
         self.bundle = bundle
+        self.resource_extras = resource_extras
 
     def serialize(self) -> dict[str, Any]:
         """Serialize the bundle to a JSON-LD dictionary."""
@@ -847,6 +858,54 @@ class BundleJsonLdSerializer:
                     self._serialize_additional_metadata_file(f) for f in metadata_files
                 ]
             }
+
+        resources = self._serialize_bundle_resources()
+        if resources:
+            data["BundleResources"] = resources
+
+        return data
+
+    def _serialize_bundle_resources(self) -> dict[str, Any]:
+        """Serialize the bundle's media, written and other resources."""
+        bundle_resources = first_of(self.bundle.resources)
+        if not bundle_resources:
+            return {}
+
+        groups = (
+            ("MediaResource", bundle_resources.bundle_media_resources),
+            ("WrittenResource", bundle_resources.bundle_written_resources),
+            ("OtherResource", bundle_resources.bundle_other_resources),
+        )
+        data = {}
+        for key, relation in groups:
+            resources = sorted(relation.all(), key=lambda r: (r.file_name or "", str(r.pk)))
+            if resources:
+                data[key] = [self._serialize_resource(r) for r in resources]
+        return data
+
+    def _serialize_resource(self, resource) -> dict[str, Any]:
+        """Serialize a single media, written or other resource."""
+        data = {
+            "FileName": resource.file_name,
+            "FilePID": resource.file_pid,
+            "MimeType": resource.mime_type,
+        }
+
+        file_length = getattr(resource, "file_length", None)
+        if file_length:
+            data["FileLength"] = file_length
+
+        if resource.file_description:
+            data["FileDescription"] = resource.file_description
+
+        annotations = getattr(resource, "annotations", None)
+        if annotations is not None:
+            targets = [a.is_annotation_of for a in annotations.all()]
+            if targets:
+                data["IsAnnotationOf"] = targets
+
+        if self.resource_extras is not None:
+            data.update(self.resource_extras(resource))
 
         return data
 

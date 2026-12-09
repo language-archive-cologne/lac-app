@@ -1140,6 +1140,11 @@ class BundleJsonLdView(MetadataExposureMixin, BundleLookupPermissionMixin, View)
             "structural_info__is_member_of_collection",
             "structural_info__is_member_of_collection__general_info",
             "structural_info__additional_metadata_files",
+            "resources",
+            "resources__bundle_media_resources",
+            "resources__bundle_written_resources",
+            "resources__bundle_written_resources__annotations",
+            "resources__bundle_other_resources",
         )
 
     def get(self, request, pk=None, handle=None):

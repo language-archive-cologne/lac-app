@@ -36,7 +36,7 @@ from lacos.blam.models.collection.collection_publication_info import (
 
 HTTP_OK = 200
 COLLECTION_JSONLD_QUERY_BUDGET = 26
-BUNDLE_JSONLD_QUERY_BUDGET = 32
+BUNDLE_JSONLD_QUERY_BUDGET = 34
 BUNDLE_XML_QUERY_BUDGET = 37
 COLLECTION_XML_QUERY_BUDGET = 32
 
@@ -234,6 +234,37 @@ def test_bundle_xml_queries_do_not_grow_with_written_resource_count(
 
     assert len(large_queries) == len(small_queries)
     assert len(large_queries) <= BUNDLE_XML_QUERY_BUDGET
+    assert _direct_select_count(large_queries, BundleResources) == 1
+
+
+@pytest.mark.django_db
+def test_bundle_jsonld_queries_do_not_grow_with_written_resource_count(
+    client,
+    django_user_model,
+):
+    client.force_login(
+        django_user_model.objects.create_user(username="bundle-jsonld-resources"),
+    )
+    collection = _make_collection("hdl:test/query-bundle-jsonld-res-parent")
+    small = _make_bundle(
+        "hdl:test/query-bundle-jsonld-res-small",
+        collection,
+        written_resource_count=1,
+    )
+    large = _make_bundle(
+        "hdl:test/query-bundle-jsonld-res-large",
+        collection,
+        written_resource_count=6,
+    )
+
+    assert (
+        client.get(f"/bundles/{small.identifier}/metadata.jsonld").status_code
+        == HTTP_OK
+    )
+    small_queries = _capture_get(client, f"/bundles/{small.identifier}/metadata.jsonld")
+    large_queries = _capture_get(client, f"/bundles/{large.identifier}/metadata.jsonld")
+
+    assert len(large_queries) == len(small_queries)
     assert _direct_select_count(large_queries, BundleResources) == 1
 
 

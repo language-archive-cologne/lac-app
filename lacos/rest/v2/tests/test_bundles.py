@@ -227,3 +227,105 @@ class TestBundleDetail:
         response = api_client.get(f"/api/v2/bundles/{bundle_with_metadata.id}/")
 
         assert response.status_code == 200
+
+
+@pytest.fixture
+def bundle_with_resources(bundle_with_metadata):
+    from lacos.blam.models.bundle.bundle_structural_info import (
+        BundleResources,
+        MediaResource,
+        OtherResource,
+        WrittenResource,
+        WrittenResourceAnnotation,
+    )
+
+    video = MediaResource.objects.create(
+        file_name="session.mp4",
+        file_pid="hdl:11341/0000-0000-0000-RES1",
+        mime_type="video/mp4",
+        file_length="00:10:00",
+    )
+    eaf = WrittenResource.objects.create(
+        file_name="session.eaf",
+        file_pid="hdl:11341/0000-0000-0000-RES2",
+        mime_type="text/x-eaf+xml",
+        file_description="ELAN transcription",
+    )
+    WrittenResourceAnnotation.objects.create(
+        written_resource=eaf,
+        is_annotation_of="hdl:11341/0000-0000-0000-RES1",
+    )
+    photo = OtherResource.objects.create(
+        file_name="consent.pdf",
+        file_pid="hdl:11341/0000-0000-0000-RES3",
+        mime_type="application/pdf",
+    )
+    resources = BundleResources.objects.create(bundle=bundle_with_metadata)
+    resources.bundle_media_resources.add(video)
+    resources.bundle_written_resources.add(eaf)
+    resources.bundle_other_resources.add(photo)
+    return bundle_with_metadata, video, eaf, photo
+
+
+@pytest.mark.django_db
+class TestBundleDetailResources:
+    def test_detail_lists_resources_with_identifiers(self, api_client, bundle_with_resources, store_acl):
+        bundle, video, eaf, photo = bundle_with_resources
+        store_acl(bundle, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+
+        data = api_client.get(f"/api/v2/bundles/{bundle.id}/").json()
+        resources = data["BundleStructuralInfo"]["BundleResources"]
+
+        assert resources["MediaResource"] == [
+            {
+                "FileName": "session.mp4",
+                "FilePID": "hdl:11341/0000-0000-0000-RES1",
+                "MimeType": "video/mp4",
+                "FileLength": "00:10:00",
+                "uuid": str(video.id),
+                "metadata_url": f"/api/v2/resources/{video.id}/",
+                "content_url": f"/api/v2/resources/{video.id}/content/",
+                "stream_url": f"/api/v2/resources/{video.id}/stream/",
+            }
+        ]
+        assert resources["WrittenResource"] == [
+            {
+                "FileName": "session.eaf",
+                "FilePID": "hdl:11341/0000-0000-0000-RES2",
+                "MimeType": "text/x-eaf+xml",
+                "FileDescription": "ELAN transcription",
+                "IsAnnotationOf": ["hdl:11341/0000-0000-0000-RES1"],
+                "uuid": str(eaf.id),
+                "metadata_url": f"/api/v2/resources/{eaf.id}/",
+                "content_url": f"/api/v2/resources/{eaf.id}/content/",
+            }
+        ]
+        assert resources["OtherResource"][0]["uuid"] == str(photo.id)
+        assert "stream_url" not in resources["OtherResource"][0]
+
+    def test_detail_by_handle_lists_resources(self, api_client, bundle_with_resources, store_acl):
+        bundle, video, _, _ = bundle_with_resources
+        store_acl(bundle, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+
+        data = api_client.get("/api/v2/bundles/hdl:11341/0000-0000-0000-BDL1/").json()
+
+        media = data["BundleStructuralInfo"]["BundleResources"]["MediaResource"]
+        assert [r["uuid"] for r in media] == [str(video.id)]
+
+    def test_listed_resource_uuid_resolves(self, api_client, bundle_with_resources, store_acl):
+        bundle, _, eaf, _ = bundle_with_resources
+        store_acl(bundle, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+
+        data = api_client.get(f"/api/v2/bundles/{bundle.id}/").json()
+        written = data["BundleStructuralInfo"]["BundleResources"]["WrittenResource"][0]
+        detail = api_client.get(written["metadata_url"])
+
+        assert detail.status_code == 200
+        assert detail.json()["file_pid"] == eaf.file_pid
+
+    def test_detail_without_resources_omits_block(self, api_client, bundle_with_metadata, store_acl):
+        store_acl(bundle_with_metadata, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+
+        data = api_client.get(f"/api/v2/bundles/{bundle_with_metadata.id}/").json()
+
+        assert "BundleResources" not in data["BundleStructuralInfo"]

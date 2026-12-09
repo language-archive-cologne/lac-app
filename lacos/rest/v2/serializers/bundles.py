@@ -1,4 +1,5 @@
 from lacos.blam.serializers.jsonld import BundleJsonLdSerializer
+from lacos.rest.v2.resource_links import resource_api_links
 
 
 def serialize_bundle_list_item(bundle) -> dict:
@@ -39,7 +40,7 @@ def serialize_bundle_list_item(bundle) -> dict:
 
 
 def serialize_bundle_detail(bundle) -> dict:
-    serializer = BundleJsonLdSerializer(bundle)
+    serializer = BundleJsonLdSerializer(bundle, resource_extras=resource_api_links)
     data = serializer.serialize()
     data["uuid"] = str(bundle.id)
     return data
