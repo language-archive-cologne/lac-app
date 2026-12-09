@@ -34,8 +34,20 @@ BLAM_CONTEXT = {
 class CollectionJsonLdSerializer:
     """Serialize a BLAM Collection to JSON-LD format."""
 
-    def __init__(self, collection: Collection):
+    def __init__(
+        self,
+        collection: Collection,
+        resource_extras: Optional[Callable[[Any], dict[str, Any]]] = None,
+    ):
+        """
+        Args:
+            collection: The collection to serialize.
+            resource_extras: Optional callable returning extra keys to merge
+                into each serialized additional metadata file (e.g. API
+                identifiers and URLs).
+        """
         self.collection = collection
+        self.resource_extras = resource_extras
 
     def serialize(self) -> dict[str, Any]:
         """Serialize the collection to a JSON-LD dictionary."""
@@ -429,6 +441,9 @@ class CollectionJsonLdSerializer:
 
         if file.file_description:
             data["FileDescription"] = file.file_description
+
+        if self.resource_extras is not None:
+            data.update(self.resource_extras(file))
 
         return data
 
@@ -927,5 +942,8 @@ class BundleJsonLdSerializer:
 
         if file.file_description:
             data["FileDescription"] = file.file_description
+
+        if self.resource_extras is not None:
+            data.update(self.resource_extras(file))
 
         return data

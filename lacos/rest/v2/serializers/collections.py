@@ -1,4 +1,5 @@
 from lacos.blam.serializers.jsonld import CollectionJsonLdSerializer
+from lacos.rest.v2.resource_links import resource_api_links
 
 
 def serialize_collection_list_item(collection) -> dict:
@@ -30,7 +31,7 @@ def serialize_collection_list_item(collection) -> dict:
 
 
 def serialize_collection_detail(collection) -> dict:
-    serializer = CollectionJsonLdSerializer(collection)
+    serializer = CollectionJsonLdSerializer(collection, resource_extras=resource_api_links)
     data = serializer.serialize()
     data["uuid"] = str(collection.id)
     return data

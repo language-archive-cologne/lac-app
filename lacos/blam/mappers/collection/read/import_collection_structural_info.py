@@ -30,21 +30,13 @@ def import_structural_info(cmd_data: Any, collection: Collection) -> CollectionS
     # Extract the structural info section from the schema
     structural_info_schema = cmd_data.components.blam_collection_repository_v1_2.collection_structural_info
     
-    # Try to find an existing structural info for this collection or create a new one
-    try:
-        structural_info = CollectionStructuralInfo.objects.get(collection=collection)
-        # Clear existing additional metadata files to avoid duplicates
-        structural_info.additional_metadata_files.clear()
-    except CollectionStructuralInfo.DoesNotExist:
-        # Create the structural info model with reference to collection
-        structural_info = CollectionStructuralInfo.objects.create(collection=collection)
+    structural_info, _created = CollectionStructuralInfo.objects.get_or_create(collection=collection)
 
     # Replace declared members so re-imports stay in sync with the metadata.
     structural_info.members.all().delete()
 
-    # Import additional metadata files if they exist
-    if hasattr(structural_info_schema, 'collection_additional_metadata_file') and structural_info_schema.collection_additional_metadata_file:
-        import_additional_metadata_files(structural_info, structural_info_schema)
+    # Always sync, so files dropped from the metadata are removed as well.
+    import_additional_metadata_files(structural_info, structural_info_schema)
 
     # Import declared collection members (bundles) from CollectionHasCollectionMember.
     collection_members = getattr(structural_info_schema, 'collection_members', None)
@@ -56,27 +48,64 @@ def import_structural_info(cmd_data: Any, collection: Collection) -> CollectionS
 
 def import_additional_metadata_files(structural_info: CollectionStructuralInfo, structural_info_schema) -> None:
     """
-    Import additional metadata files from the schema to the structural info model.
-    
-    This function creates CollectionAdditionalMetadataFile objects for each metadata file
-    in the schema and associates them with the structural info model through a many-to-many
-    relationship.
-    
+    Sync the collection's additional metadata files with the schema.
+
+    A file keeps its row across re-imports, matched by its handle (FilePID).
+    The row id is what API links and storage records point at, so a re-import
+    must update the row in place rather than create a new one. Files no
+    longer declared are unlinked, and deleted once no structural info lists
+    them.
+
     Args:
-        structural_info: The CollectionStructuralInfo instance to add metadata files to.
+        structural_info: The CollectionStructuralInfo instance to sync.
         structural_info_schema: The structural info section of the BLAM collection repository schema.
     """
-    for metadata_file_schema in structural_info_schema.collection_additional_metadata_file:
-        # Create the metadata file
-        metadata_file = CollectionAdditionalMetadataFile.objects.create(
-            file_name=metadata_file_schema.file_name,
-            file_pid=metadata_file_schema.file_pid,
-            mime_type=metadata_file_schema.mime_type,
-            is_metadata_for=metadata_file_schema.is_metadata_for,
-            file_description=getattr(metadata_file_schema, 'file_description', None)
-        )
-        # Add it to the structural info's many-to-many relationship
-        structural_info.additional_metadata_files.add(metadata_file)
+    declared = getattr(structural_info_schema, 'collection_additional_metadata_file', None) or []
+    existing: dict[str, CollectionAdditionalMetadataFile] = {}
+    for metadata_file in structural_info.additional_metadata_files.order_by('created_at'):
+        existing.setdefault(metadata_file.file_pid, metadata_file)
+
+    keep: list[CollectionAdditionalMetadataFile] = []
+    for metadata_file_schema in declared:
+        fields = {
+            'file_name': metadata_file_schema.file_name,
+            'mime_type': metadata_file_schema.mime_type,
+            'is_metadata_for': metadata_file_schema.is_metadata_for,
+            'file_description': getattr(metadata_file_schema, 'file_description', None),
+        }
+        metadata_file = existing.pop(metadata_file_schema.file_pid, None)
+        if metadata_file is None:
+            metadata_file = CollectionAdditionalMetadataFile.objects.create(
+                file_pid=metadata_file_schema.file_pid, **fields
+            )
+        else:
+            for name, value in fields.items():
+                setattr(metadata_file, name, value)
+            metadata_file.save()
+        keep.append(metadata_file)
+
+    stale = list(structural_info.additional_metadata_files.exclude(pk__in=[f.pk for f in keep]))
+    structural_info.additional_metadata_files.set(keep)
+    _delete_unlinked_metadata_files([f.pk for f in stale])
+
+
+def _delete_unlinked_metadata_files(ids) -> None:
+    """Delete metadata file rows no structural info lists, with their storage records."""
+    from django.contrib.contenttypes.models import ContentType
+
+    from lacos.storage.models.s3_resource_location import S3ResourceLocation
+
+    unlinked = CollectionAdditionalMetadataFile.objects.filter(
+        pk__in=ids, collectionstructuralinfo__isnull=True
+    )
+    unlinked_ids = [str(pk) for pk in unlinked.values_list('pk', flat=True)]
+    if not unlinked_ids:
+        return
+    S3ResourceLocation.objects.filter(
+        content_type=ContentType.objects.get_for_model(CollectionAdditionalMetadataFile),
+        object_id__in=unlinked_ids,
+    ).delete()
+    CollectionAdditionalMetadataFile.objects.filter(pk__in=unlinked_ids).delete()
 
 
 def import_collection_members(structural_info: CollectionStructuralInfo, collection_members_schema) -> None:
