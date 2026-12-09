@@ -220,7 +220,7 @@
         {% translate "If this video does not play, your browser may not support its codecs. Use the download button below or try a different browser." %}
       </p>
     {% elif media_type == 'image' and preview_url %}
-      <img src="{{ preview_url }}" alt="{{ resource_name }}" class="max-h-[70vh] mx-auto rounded-lg shadow" loading="lazy" />
+      <img src="{{ preview_url }}" alt="{{ resource_name }}" crossorigin="anonymous" class="max-h-[70vh] mx-auto rounded-lg shadow" loading="lazy" />
     {% elif media_type == 'pdf' and preview_url %}
       <iframe src="{{ preview_url }}" title="{{ resource_name }}" class="w-full h-[70vh] rounded-lg border border-slate-200" loading="lazy"></iframe>
     {% elif media_type == 'elan' %}

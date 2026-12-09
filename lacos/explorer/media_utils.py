@@ -155,7 +155,7 @@ def guess_source_mime_type(
     Provide a reasonable MIME type string for the HTML media player.
     """
     normalized = _normalize_mime(mime_type)
-    if normalized:
+    if normalized and normalized != "application/octet-stream":
         return normalized
 
     guess, _ = mimetypes.guess_type(file_name or "")
