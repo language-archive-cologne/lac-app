@@ -62,6 +62,35 @@ class TestBundleList:
         unfiltered = api_client.get("/api/v2/bundles/")
         assert unfiltered.json()["count"] == 2
 
+    def test_filter_by_collection_handle(
+        self, api_client, bundle_with_metadata, collection, store_acl
+    ):
+        other_bundle = type(bundle_with_metadata).objects.create(
+            identifier="hdl:11341/0000-0000-0000-OTHER-BDL"
+        )
+        structural_info = bundle_with_metadata.structural_info.first()
+        type(structural_info).objects.create(
+            bundle=other_bundle, is_member_of_collection=collection
+        )
+        for bundle in (bundle_with_metadata, other_bundle):
+            store_acl(bundle, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+
+        target = structural_info.is_member_of_collection
+        for value in (target.identifier, target.identifier.replace(":", "%3A").replace("/", "%2F")):
+            response = api_client.get(f"/api/v2/bundles/?collection={value}")
+
+            assert response.status_code == 200, value
+            results = response.json()["results"]
+            assert [r["uuid"] for r in results] == [str(bundle_with_metadata.id)], value
+
+    def test_unknown_collection_handle_returns_empty_list(
+        self, api_client, bundle_with_metadata, store_acl
+    ):
+        store_acl(bundle_with_metadata, [{"agentClass": "foaf:Agent", "mode": ["acl:Read"]}])
+        response = api_client.get("/api/v2/bundles/?collection=hdl:11341/0000-0000-0000-NONE")
+        assert response.status_code == 200
+        assert response.json()["count"] == 0
+
     def test_unknown_collection_returns_empty_list(
         self, api_client, bundle_with_metadata, store_acl
     ):
