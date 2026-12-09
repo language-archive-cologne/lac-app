@@ -10,7 +10,7 @@ from lacos.blam.serializers.jsonld import BLAM_CONTEXT
 from lacos.rest.v2.query_params import (
     build_next_url,
     parse_list_params,
-    parse_uuid_param,
+    parse_identifier_param,
 )
 from lacos.rest.v2.resolvers import resolve_identifier
 from lacos.rest.v2.serializers.bundles import (
@@ -29,10 +29,14 @@ BUNDLE_DETAIL_PREFETCH = (
 
 @extend_schema(
     summary="List bundles",
-    description="Returns a paginated list of BLAM bundles with JSON-LD context. Optionally filter by collection.",
+    description="Returns a paginated list of BLAM bundles with JSON-LD context. Optionally filter by collection UUID or handle.",
     tags=["bundles"],
     parameters=[
-        OpenApiParameter("collection", OpenApiTypes.UUID, description="Filter by parent collection UUID"),
+        OpenApiParameter(
+            "collection",
+            OpenApiTypes.STR,
+            description="Filter by parent collection UUID or handle (e.g. hdl:11341/0000-0000-0000-43E0)",
+        ),
         OpenApiParameter("search", OpenApiTypes.STR, description="Full-text search query"),
         OpenApiParameter("ordering", OpenApiTypes.STR, description="Field to order by (prefix with - for descending)", default="-created_at"),
         OpenApiParameter("limit", OpenApiTypes.INT, description="Page size (max 100)", default=10),
@@ -51,9 +55,11 @@ def bundle_list(request):
     ).all()
     qs = filter_exposed_bundles(request.user, qs, channel="api")
 
-    collection = parse_uuid_param(request.query_params, "collection")
-    if collection is not None:
-        qs = qs.filter(structural_info__is_member_of_collection__id=collection)
+    collection = parse_identifier_param(request.query_params, "collection")
+    if collection is not None and collection.uuid_value is not None:
+        qs = qs.filter(structural_info__is_member_of_collection__id=collection.uuid_value)
+    elif collection is not None:
+        qs = qs.filter(structural_info__is_member_of_collection__identifier=collection.handle)
 
     search = request.query_params.get("search")
     if search:

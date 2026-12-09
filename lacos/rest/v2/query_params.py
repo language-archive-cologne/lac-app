@@ -43,19 +43,34 @@ def parse_list_params(
     return ListParams(ordering=ordering, limit=min(limit, max_limit), offset=offset)
 
 
-def parse_uuid_param(query_params, name: str) -> uuid.UUID | None:
-    """Return the UUID in query parameter ``name``, or None when it is absent.
+HANDLE_PREFIX = "hdl:"
 
-    A malformed value raises a DRF ValidationError, which becomes a 400
-    response instead of a database-layer 500.
+
+@dataclass(frozen=True)
+class IdentifierParam:
+    """A record identifier from a query parameter: exactly one field is set."""
+
+    uuid_value: uuid.UUID | None = None
+    handle: str | None = None
+
+
+def parse_identifier_param(query_params, name: str) -> IdentifierParam | None:
+    """Return the UUID or ``hdl:`` handle in query parameter ``name``.
+
+    Returns None when the parameter is absent or empty. A value that is
+    neither a handle nor a well-formed UUID raises a DRF ValidationError.
     """
-    raw = query_params.get(name)
+    raw = (query_params.get(name) or "").strip()
     if not raw:
         return None
+    if raw.lower().startswith(HANDLE_PREFIX) and len(raw) > len(HANDLE_PREFIX):
+        return IdentifierParam(handle=HANDLE_PREFIX + raw[len(HANDLE_PREFIX):])
     try:
-        return uuid.UUID(raw)
+        return IdentifierParam(uuid_value=uuid.UUID(raw))
     except (TypeError, ValueError) as exc:
-        raise ValidationError({name: f"'{raw}' is not a valid UUID"}) from exc
+        raise ValidationError(
+            {name: f"'{raw}' is not a valid UUID or handle (hdl:...)"}
+        ) from exc
 
 
 def build_next_url(query_params, *, limit: int, offset: int, total: int) -> str | None:
