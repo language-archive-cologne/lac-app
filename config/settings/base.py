@@ -727,8 +727,8 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Language Archive Cologne API",
     "DESCRIPTION": (
         "BLAM (Basic Language Archive Metadata) API for the Language Archive Cologne.\n\n"
-        "Public records are available without authentication. "
-        "Restricted records require a JWT token.\n\n"
+        "All metadata is available without authentication. "
+        "Downloads and streams of restricted files require a JWT token.\n\n"
         "## Getting a token\n\n"
         "**Service accounts:** `POST /auth/token/` with username and password.\n\n"
         "**University users (Shibboleth):** Log in at `/saml2/login/`, "
@@ -736,7 +736,8 @@ SPECTACULAR_SETTINGS = {
         "exchange your session for a JWT. Copy the token from the response. "
         "There is no programmatic Shibboleth flow.\n\n"
         "Include the token as `Authorization: Bearer <token>`. "
-        "Tokens expire after 1 hour — use `/auth/token/refresh/` to renew."
+        "Access tokens expire after 15 minutes. Use `/auth/token/refresh/` "
+        "to renew them. Refresh tokens expire after 8 hours."
     ),
     "VERSION": "2.0.0",
     "SWAGGER_UI_DIST": f"{STATIC_URL}vendor/swagger-ui",
