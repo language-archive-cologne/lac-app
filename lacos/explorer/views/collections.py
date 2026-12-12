@@ -917,11 +917,18 @@ class CollectionResourcesView(View):
             )
 
             is_htmx = request.headers.get('HX-Request') == 'true'
+            file_name = metadata_file.file_name if metadata_file else None
+            mime_type = metadata_file.mime_type if metadata_file else 'application/octet-stream'
+            detected_media_type = determine_media_type(mime_type, file_name)
+            source_mime_type = guess_source_mime_type(mime_type, file_name, detected_media_type)
+            preview_headers = {'ResponseContentType': source_mime_type} if source_mime_type else None
+
             resource_service = ResourceMappingService(skip_bucket_check=True)
             storage_resolution = resolve_collection_metadata_to_presigned(
                 resource_service,
                 metadata_file,
                 collection,
+                response_headers=preview_headers,
             )
             if not storage_resolution:
                 if not is_htmx and action in {'play', 'view', 'analyze', 'pitch'}:
@@ -939,8 +946,6 @@ class CollectionResourcesView(View):
             # Get file information for display
             file_name = metadata_file.file_name if metadata_file else storage_resolution["key"].split('/')[-1]
             file_description = metadata_file.file_description if metadata_file else ''
-            mime_type = metadata_file.mime_type if metadata_file else 'application/octet-stream'
-
             detected_media_type = determine_media_type(mime_type, file_name)
             source_mime_type = guess_source_mime_type(mime_type, file_name, detected_media_type)
             subtitle_url = None

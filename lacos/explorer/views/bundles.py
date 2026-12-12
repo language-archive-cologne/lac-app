@@ -603,13 +603,13 @@ class ResourceAccessView(View):
         try:
 
             mime_type = getattr(resource, 'mime_type', None)
+            file_name = getattr(resource, 'file_name', None)
             normalized_mime_type = mime_type.lower().strip() if mime_type else ''
-            extension = (
-                Path(getattr(resource, 'file_name', '')).suffix.lower().lstrip('.')
-                if getattr(resource, 'file_name', None)
-                else ''
-            )
+            extension = Path(file_name).suffix.lower().lstrip('.') if file_name else ''
             is_elan = extension in {'eaf', 'elan'} or normalized_mime_type == 'text/x-eaf+xml'
+            detected_media_type = determine_media_type(mime_type, file_name)
+            source_mime_type = guess_source_mime_type(mime_type, file_name, detected_media_type)
+            preview_headers = {'ResponseContentType': source_mime_type} if source_mime_type else None
 
             resource_service = ResourceMappingService(skip_bucket_check=True)
 
@@ -618,6 +618,7 @@ class ResourceAccessView(View):
                 resource,
                 bundle,
                 collection_for_path,
+                response_headers=preview_headers,
             )
 
             if not storage_resolution:
@@ -626,9 +627,6 @@ class ResourceAccessView(View):
             bucket_name = storage_resolution['bucket']
             object_key = storage_resolution['key']
             presigned_url = storage_resolution['url']
-
-            detected_media_type = determine_media_type(mime_type, getattr(resource, 'file_name', None))
-            source_mime_type = guess_source_mime_type(mime_type, getattr(resource, 'file_name', None), detected_media_type)
 
             elan_context = None
             if is_elan:
