@@ -11,21 +11,15 @@ from lacos.common.views import guideline_view
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    ("instant", "visible"),
-    [
-        (datetime(2027, 1, 4, 22, 59, tzinfo=UTC), True),
-        (datetime(2027, 1, 4, 23, 0, tzinfo=UTC), False),
-    ],
-)
-def test_itcc_notice_expires_at_midnight_in_cologne(client, instant, visible):
+def test_itcc_notice_stays_pinned_after_retry_date(client):
     with patch("django.template.defaulttags.datetime") as clock:
-        clock.now.side_effect = lambda tz: instant.astimezone(tz)
+        clock.now.return_value = datetime(2027, 1, 6, tzinfo=UTC)
         response = client.get(reverse("home"))
 
     assert response.status_code == 200
-    link = 'href="https://itcc.uni-koeln.de/eingeschraenkter-zugang"'
-    assert (link in response.content.decode()) is visible
+    content = response.content.decode()
+    assert 'href="https://itcc.uni-koeln.de/eingeschraenkter-zugang"' in content
+    assert 'role="note" class="sticky top-0 ' in content
 
 
 @pytest.mark.django_db

@@ -1,4 +1,4 @@
-{% load static i18n tz %}<!DOCTYPE html>
+{% load static i18n %}<!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}
 <html lang="{{ LANGUAGE_CODE }}">
   <head>
@@ -101,16 +101,11 @@
 </head>
 
 <body class="{% block bodyclass %}bg-base-200 text-base-content font-normal min-h-screen flex flex-col{% endblock bodyclass %}">
-  {% timezone "Europe/Berlin" %}
-    {% now "Y-m-d" as cologne_today %}
-    {% if cologne_today < "2027-01-05" %}
-      <div role="note" class="bg-warning text-warning-content px-6 py-3 text-center text-sm">
-        <strong>{% translate "The University of Cologne’s ITCC is restricting off-campus access to LAC over the Christmas and New Year holidays." %}</strong>
-        {% translate "Use the university VPN or try again from 5 January 2027." %}
-        <a class="link font-semibold" href="https://itcc.uni-koeln.de/eingeschraenkter-zugang">{% translate "Read the ITCC access notice" %}</a>
-      </div>
-    {% endif %}
-  {% endtimezone %}
+  <div role="note" class="sticky top-0 z-40 bg-warning text-warning-content px-4 py-2 text-center text-sm">
+    <strong>{% translate "The University of Cologne’s ITCC is restricting off-campus access to LAC over the Christmas and New Year holidays." %}</strong>
+    {% translate "Use the university VPN or try again from 5 January 2027." %}
+    <a class="link font-semibold" href="https://itcc.uni-koeln.de/eingeschraenkter-zugang">{% translate "Read the ITCC access notice" %}</a>
+  </div>
 
   {% block body %}
   <!-- Navbar -->
