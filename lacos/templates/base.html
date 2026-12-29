@@ -102,9 +102,8 @@
 
 <body class="{% block bodyclass %}bg-base-200 text-base-content font-normal min-h-screen flex flex-col{% endblock bodyclass %}">
   <div role="note" class="sticky top-0 z-40 bg-warning text-warning-content px-4 py-2 text-center text-sm">
-    <strong>{% translate "The University of Cologne’s ITCC is restricting off-campus access to LAC over the Christmas and New Year holidays." %}</strong>
-    {% translate "Use the university VPN or try again from 5 January 2027." %}
-    <a class="link font-semibold" href="https://itcc.uni-koeln.de/eingeschraenkter-zugang">{% translate "Read the ITCC access notice" %}</a>
+    {% blocktranslate %}<strong>Access to media files and annotations may be temporarily restricted</strong> due to network restrictions introduced by the IT Center University of Cologne (ITCC) over the Christmas and New Year holidays. Normal access is expected to resume on <strong>5 January 2027</strong>. We apologize for the inconvenience.{% endblocktranslate %}
+    <a class="link font-semibold" href="https://itcc.uni-koeln.de/eingeschraenkter-zugang">{% translate "More information" %}</a>
   </div>
 
   {% block body %}
